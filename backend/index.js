@@ -1,0 +1,286 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const multer = require('multer');
+const pdfParse = require('pdf-parse');
+const mammoth = require('mammoth');
+const path = require('path');
+const OpenAI = require('openai');
+const admin = require('firebase-admin');
+const serviceAccount = require('./firebase-service-account.json');
+
+// Initialize Firebase Admin
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+});
+
+const db = admin.firestore();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Initialize OpenAI client
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+// Configure multer for file uploads
+const storage = multer.memoryStorage();
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    console.log(`[upload] File filter - originalname: ${file.originalname}, mimetype: ${file.mimetype}`);
+    
+    // Get file extension using path.extname for reliability
+    const fileExtension = path.extname(file.originalname).toLowerCase();
+    const allowedExtensions = ['.pdf', '.docx', '.doc', '.txt'];
+    
+    if (allowedExtensions.includes(fileExtension)) {
+      console.log(`[upload] File accepted: ${file.originalname} (extension: ${fileExtension})`);
+      cb(null, true);
+    } else {
+      console.log(`[upload] File rejected - unsupported extension: ${fileExtension}. Allowed: ${allowedExtensions.join(', ')}`);
+      const error = new Error(`Unsupported file type. Please upload PDF, DOC, DOCX, or TXT files.`);
+      error.code = 'UNSUPPORTED_FILE_TYPE';
+      cb(error, false);
+    }
+  }
+});
+
+// Shared helper function to generate tasks from text
+async function generateTasksFromText(syllabusText) {
+  console.log(`[generateTasksFromText] Processing syllabus text (length: ${syllabusText.length})`);
+
+  // Call OpenAI API
+  const completion = await client.chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [
+      {
+        role: "user",
+        content: `Given this syllabus:\n${syllabusText}\nReturn ONLY a JSON array of tasks with {title, description, estimatedMinutes, week, priority}`
+      }
+    ],
+    max_tokens: 2000,
+    temperature: 0.7,
+  });
+
+  // Extract response text
+  const responseText = completion.choices[0].message.content.trim();
+  console.log(`[generateTasksFromText] OpenAI response (first 200 chars): ${responseText.slice(0, 200)}`);
+  
+  // Clean up response to ensure valid JSON
+  let cleanedText = responseText;
+  if (cleanedText.includes('```json')) {
+    cleanedText = cleanedText.replace(/```json/g, '').replace(/```/g, '');
+  }
+  if (cleanedText.includes('```')) {
+    cleanedText = cleanedText.replace(/```/g, '');
+  }
+  cleanedText = cleanedText.trim();
+
+  // Parse JSON response
+  const tasks = JSON.parse(cleanedText);
+  
+  console.log(`[generateTasksFromText] Successfully generated ${tasks.length} tasks`);
+  return tasks;
+}
+
+// Helper function to save tasks to Firestore
+async function saveTasksToFirestore(userId, courseId, tasks, source) {
+  try {
+    const batch = db.batch();
+    const tasksCol = db
+      .collection('users')
+      .doc(userId)
+      .collection('courses')
+      .doc(courseId)
+      .collection('tasks');
+
+    tasks.forEach(task => {
+      const docRef = tasksCol.doc();
+      batch.set(docRef, {
+        title: task.title || '',
+        description: task.description || '',
+        estimatedMinutes: task.estimatedMinutes || 0,
+        week: task.week || '',
+        priority: task.priority || '',
+        source,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    });
+
+    await batch.commit();
+    console.log(`[Firestore] Saved ${tasks.length} tasks for user=${userId}, course=${courseId}, source=${source}`);
+  } catch (error) {
+    console.error('[Firestore] Error saving tasks:', error.message, error.stack);
+    // Don't throw - we want to continue and return tasks even if Firestore save fails
+  }
+}
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    service: 'ai-study-planner-backend'
+  });
+});
+
+// Generate tasks from syllabus using OpenAI
+app.post('/api/generate-tasks', async (req, res) => {
+  try {
+    const { userId, courseId, syllabusText } = req.body;
+    
+    // Default values for missing userId/courseId
+    const resolvedUserId = userId || 'demo-user';
+    const resolvedCourseId = courseId || 'planner-global';
+    
+    console.log(`[/api/generate-tasks] Request received - userId: ${resolvedUserId}, courseId: ${resolvedCourseId}, syllabusLength: ${syllabusText ? syllabusText.length : 0}`);
+
+    if (!syllabusText) {
+      return res.status(400).json({ error: 'syllabusText is required' });
+    }
+
+    // Use the shared helper function
+    const tasks = await generateTasksFromText(syllabusText);
+    
+    // Save tasks to Firestore
+    await saveTasksToFirestore(resolvedUserId, resolvedCourseId, tasks, 'text');
+    
+    res.json({ tasks });
+
+  } catch (error) {
+    console.error('[/api/generate-tasks] Error:', error.message, error.stack);
+    res.status(500).json({ 
+      error: 'Failed to generate tasks', 
+      details: error.message 
+    });
+  }
+});
+
+// Generate tasks from uploaded file
+app.post('/api/generate-tasks-from-file', (req, res) => {
+  // Handle multer upload with custom error handling
+  upload.single('syllabus')(req, res, async (err) => {
+    if (err) {
+      console.error('[/api/generate-tasks-from-file] Multer error:', err.message);
+      
+      if (err.code === 'UNSUPPORTED_FILE_TYPE' || err.message.includes('Unsupported file type')) {
+        return res.status(400).json({ 
+          error: 'Unsupported file type. Please upload PDF, DOCX, or TXT files.',
+          details: err.message
+        });
+      } else if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ 
+          error: 'File too large. Please upload files smaller than 10MB.',
+          details: err.message
+        });
+      } else {
+        return res.status(400).json({ 
+          error: 'File upload error. Please try again.',
+          details: err.message
+        });
+      }
+    }
+
+    try {
+      const file = req.file;
+      
+      // Extract userId and courseId from request body, with defaults
+      const userId = req.body?.userId || 'demo-user';
+      const courseId = req.body?.courseId || 'planner-global';
+      
+      if (!file) {
+        return res.status(400).json({ error: 'No file uploaded. Please select a PDF, DOC, DOCX, or TXT file.' });
+      }
+
+      console.log(`[/api/generate-tasks-from-file] File received - name: ${file.originalname}, size: ${file.size} bytes, type: ${file.mimetype}`);
+      console.log(`[/api/generate-tasks-from-file] Request params - userId: ${userId}, courseId: ${courseId}`);
+
+      let syllabusText = '';
+
+      // Extract text based on file extension (more reliable than MIME type)
+      const fileExtension = path.extname(file.originalname).toLowerCase();
+      console.log(`[/api/generate-tasks-from-file] Processing file with extension: ${fileExtension}`);
+      
+      try {
+        switch (fileExtension) {
+          case '.pdf':
+            console.log('[/api/generate-tasks-from-file] Processing PDF file...');
+            const pdfData = await pdfParse(file.buffer);
+            syllabusText = pdfData.text;
+            break;
+
+          case '.docx':
+            console.log('[/api/generate-tasks-from-file] Processing DOCX file...');
+            const docxResult = await mammoth.extractRawText({ buffer: file.buffer });
+            syllabusText = docxResult.value;
+            break;
+
+          case '.doc':
+            console.log('[/api/generate-tasks-from-file] Processing DOC file...');
+            return res.status(400).json({ 
+              error: 'DOC files are not fully supported. Please convert to DOCX or PDF format for better results.' 
+            });
+
+          case '.txt':
+            console.log('[/api/generate-tasks-from-file] Processing TXT file...');
+            syllabusText = file.buffer.toString('utf8');
+            break;
+
+          default:
+            return res.status(400).json({ 
+              error: `Unsupported file extension: ${fileExtension}. Please upload PDF, DOCX, or TXT files.` 
+            });
+        }
+      } catch (extractionError) {
+        console.error('[/api/generate-tasks-from-file] Text extraction error:', extractionError);
+        return res.status(500).json({ 
+          error: 'Failed to extract text from file. Please ensure the file is not corrupted and try again.' 
+        });
+      }
+
+      // Clean and validate extracted text
+      syllabusText = syllabusText.trim();
+      console.log(`[/api/generate-tasks-from-file] Extracted text length: ${syllabusText.length} characters`);
+      console.log(`[/api/generate-tasks-from-file] Text preview (first 200 chars): ${syllabusText.slice(0, 200)}`);
+
+      if (!syllabusText || syllabusText.length < 50) {
+        return res.status(400).json({ 
+          error: 'The uploaded file appears to be empty or contains too little text. Please ensure your syllabus has readable content.' 
+        });
+      }
+
+      // Use the shared helper function to generate tasks
+      const tasks = await generateTasksFromText(syllabusText);
+      
+      // Save tasks to Firestore
+      await saveTasksToFirestore(userId, courseId, tasks, 'file');
+      
+      res.json({ tasks });
+
+    } catch (error) {
+      console.error('[/api/generate-tasks-from-file] Error:', error.message, error.stack);
+      res.status(500).json({ 
+        error: 'Failed to process file and generate tasks', 
+        details: error.message 
+      });
+    }
+  });
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log('✅ OpenAI client initialized successfully');
+  console.log('🚀 AI Study Planner Backend Server started');
+  console.log(`📍 Server running at: http://localhost:${PORT}`);
+  console.log(`🔍 Health check: http://localhost:${PORT}/api/health`);
+  console.log('🤖 OpenAI integration ready');
+});
