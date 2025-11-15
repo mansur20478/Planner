@@ -1,0 +1,31 @@
+# Firebase configuration files
+ai_study_planner/android/app/google-services.json
+backend/ai-planner-app-gcp-*.json
+backend/firebase-service-account.json
+
+# Environment files
+backend/.env
+
+# Node modules
+backend/node_modules/
+
+# Flutter build files
+ai_study_planner/build/
+ai_study_planner/.dart_tool/
+ai_study_planner/.flutter-plugins
+ai_study_planner/.flutter-plugins-dependencies
+
+# iOS build files
+ai_study_planner/ios/Pods/
+ai_study_planner/ios/.symlinks/
+ai_study_planner/ios/Flutter/flutter_export_environment.sh
+
+# Android build files
+ai_study_planner/android/.gradle/
+ai_study_planner/android/app/build/
+
+# VS Code
+.vscode/
+
+# Log files
+*.log

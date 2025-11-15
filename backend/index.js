@@ -1,3 +1,25 @@
+/**
+ * AI Study Planner Backend API
+ * 
+ * Express server that integrates OpenAI GPT-4o-mini for intelligent task generation
+ * from course syllabi. Supports both text input and file uploads (PDF, DOCX, TXT).
+ * 
+ * Features:
+ * - OpenAI-powered task generation with structured JSON output
+ * - File upload support with text extraction
+ * - Automatic Firestore persistence for user-scoped data
+ * - Comprehensive error handling and validation
+ * 
+ * Environment Variables Required:
+ * - OPENAI_API_KEY: Your OpenAI API key for GPT model access
+ * - PORT (optional): Server port, defaults to 3000
+ * - firebase-service-account.json: Firebase Admin SDK credentials file
+ * 
+ * Data Structure:
+ * Firestore path: users/{userId}/courses/{courseId}/tasks/{taskId}
+ * Special courseId: 'planner-global' for unassigned tasks
+ */
+
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
@@ -50,7 +72,23 @@ const upload = multer({
   }
 });
 
-// Shared helper function to generate tasks from text
+/**
+ * Generates study tasks from syllabus text using OpenAI GPT-4o-mini.
+ * 
+ * Uses structured prompts to ensure consistent JSON output with task fields:
+ * - title: Task name/description
+ * - description: Detailed task information
+ * - estimatedMinutes: Time estimate for completion
+ * - week: Course week the task relates to
+ * - priority: Task priority level
+ * 
+ * Model choice: gpt-4o-mini provides cost-effective performance for structured generation.
+ * Temperature: 0.7 for creative but consistent task generation.
+ * 
+ * @param {string} syllabusText - The syllabus content to analyze
+ * @returns {Promise<Array>} Array of task objects
+ * @throws {Error} If OpenAI API call fails or JSON parsing fails
+ */
 async function generateTasksFromText(syllabusText) {
   console.log(`[generateTasksFromText] Processing syllabus text (length: ${syllabusText.length})`);
 
@@ -88,7 +126,18 @@ async function generateTasksFromText(syllabusText) {
   return tasks;
 }
 
-// Helper function to save tasks to Firestore
+/**
+ * Saves generated tasks to Firestore using batch writes.
+ * 
+ * Firestore structure: users/{userId}/courses/{courseId}/tasks/{taskId}
+ * Each task includes serverTimestamp for createdAt field.
+ * 
+ * @param {string} userId - User ID (defaults to 'demo-user')
+ * @param {string} courseId - Course ID (defaults to 'planner-global')
+ * @param {Array} tasks - Array of task objects
+ * @param {string} source - Generation source: 'text' or 'file'
+ * @throws {Error} Logs error but doesn't throw to allow API response even if save fails
+ */
 async function saveTasksToFirestore(userId, courseId, tasks, source) {
   try {
     const batch = db.batch();
@@ -107,6 +156,8 @@ async function saveTasksToFirestore(userId, courseId, tasks, source) {
         estimatedMinutes: task.estimatedMinutes || 0,
         week: task.week || '',
         priority: task.priority || '',
+        courseId: courseId, // Include courseId for consistency with Flutter model
+        isCompleted: false, // New tasks start as incomplete
         source,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       });
