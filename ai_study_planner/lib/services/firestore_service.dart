@@ -1,0 +1,98 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../models/course_model.dart';
+import '../models/task_model.dart';
+
+/// Service for managing user-scoped Firestore data operations.
+///
+/// All data is stored under: `users/{userId}/courses/{courseId}/tasks/{taskId}`
+/// This ensures complete data isolation between users.
+///
+/// Special course IDs:
+/// - 'planner-global': Used for general planner tasks not tied to a specific course
+class FirestoreService {
+  static final FirestoreService _instance = FirestoreService._internal();
+  factory FirestoreService() => _instance;
+  FirestoreService._internal();
+
+  final _db = FirebaseFirestore.instance;
+
+  /// Gets the current authenticated user's ID.
+  /// Falls back to 'demo-user' if no user is authenticated (development only).
+  String get _userId => FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
+
+  /// Returns the courses collection reference for the current user.
+  CollectionReference<Map<String, dynamic>> get _userCoursesCol =>
+    _db.collection('users').doc(_userId).collection('courses');
+
+  /// Returns the tasks subcollection reference for a specific course.
+  CollectionReference<Map<String, dynamic>> _courseTasksCol(String courseId) =>
+    _userCoursesCol.doc(courseId).collection('tasks');
+
+  /// Creates or updates a course in Firestore.
+  /// Uses merge: true to update existing fields without overwriting the entire document.
+  Future<void> upsertCourse(CourseModel course) async {
+    try {
+      await _userCoursesCol.doc(course.id).set(
+        course.toJson(), 
+        SetOptions(merge: true)
+      );
+    } catch (e) {
+      throw Exception('Failed to save course: ${e.toString()}');
+    }
+  }
+
+  /// Watches all courses for the current user.
+  /// Returns a stream that updates whenever courses are added, modified, or deleted.
+  Stream<List<CourseModel>> watchCourses() {
+    return _userCoursesCol.snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        data['id'] = doc.id; // Include document ID in the model
+        return CourseModel.fromJson(data);
+      }).toList();
+    });
+  }
+
+  /// Watches all tasks for a specific course.
+  /// Tasks are ordered by creation date (oldest first).
+  Stream<List<TaskModel>> watchTasksForCourse(String courseId) {
+    return _courseTasksCol(courseId)
+        .orderBy('createdAt', descending: false)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) {
+          final data = doc.data();
+          data['id'] = doc.id; // Include document ID in the model
+          return TaskModel.fromJson(data);
+        }).toList());
+  }
+
+  /// Watches tasks in the 'planner-global' course.
+  /// This is used for general planner tasks not associated with a specific course.
+  Stream<List<TaskModel>> watchPlannerGlobalTasks() {
+    return _courseTasksCol('planner-global')
+        .orderBy('createdAt', descending: false)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) {
+          final data = doc.data();
+          data['id'] = doc.id;
+          return TaskModel.fromJson(data);
+        }).toList());
+  }
+
+  /// Updates the completion status of a specific task.
+  /// Throws an exception if the update fails.
+  Future<void> updateTaskCompletion(
+    String courseId, 
+    String taskId, 
+    bool isCompleted
+  ) async {
+    try {
+      await _courseTasksCol(courseId).doc(taskId).update({
+        'isCompleted': isCompleted,
+      });
+    } catch (e) {
+      throw Exception('Failed to update task: ${e.toString()}');
+    }
+  }
+}
