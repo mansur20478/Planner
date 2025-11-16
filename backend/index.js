@@ -207,9 +207,24 @@ async function saveTasksToFirestore(userId, courseId, tasks, source, courseName 
     // Add all tasks to the subcollection
     const tasksCol = courseRef.collection('tasks');
 
+    // Calculate base date for course (assume it starts today)
+    const courseStartDate = new Date();
+    
     tasks.forEach(task => {
       const docRef = tasksCol.doc();
-      batch.set(docRef, {
+      
+      // Calculate due date based on week number
+      let dueDate = null;
+      const weekMatch = task.week ? task.week.match(/\d+/) : null;
+      if (weekMatch) {
+        const weekNumber = parseInt(weekMatch[0]);
+        // Set due date to end of that week (Sunday)
+        const dueDateCalc = new Date(courseStartDate);
+        dueDateCalc.setDate(dueDateCalc.getDate() + (weekNumber * 7) - 1);
+        dueDate = admin.firestore.Timestamp.fromDate(dueDateCalc);
+      }
+      
+      const taskData = {
         title: task.title || '',
         description: task.description || '',
         estimatedMinutes: task.estimatedMinutes || 0,
@@ -219,7 +234,14 @@ async function saveTasksToFirestore(userId, courseId, tasks, source, courseName 
         isCompleted: false, // New tasks start as incomplete
         source,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      };
+      
+      // Add dueDate if calculated
+      if (dueDate) {
+        taskData.dueDate = dueDate;
+      }
+      
+      batch.set(docRef, taskData);
     });
 
     await batch.commit();
