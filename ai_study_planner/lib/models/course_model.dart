@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 /// Represents a course with metadata about progress and task counts.
 ///
 /// Courses are stored in Firestore under: `users/{userId}/courses/{courseId}`
@@ -40,6 +42,15 @@ class CourseModel {
 
   /// Deserializes a CourseModel from Firestore JSON data.
   factory CourseModel.fromJson(Map<String, dynamic> json) {
+    DateTime? parsedCreatedAt;
+    if (json['createdAt'] != null) {
+      if (json['createdAt'] is Timestamp) {
+        parsedCreatedAt = (json['createdAt'] as Timestamp).toDate();
+      } else if (json['createdAt'] is String) {
+        parsedCreatedAt = DateTime.parse(json['createdAt']);
+      }
+    }
+    
     return CourseModel(
       id: json['id']?.toString(),
       name: json['name']?.toString() ?? '',
@@ -48,7 +59,7 @@ class CourseModel {
       weeks: json['weeks'] as int? ?? 12,
       tasks: json['tasks'] as int? ?? 0,
       progressPercent: (json['progressPercent'] as num?)?.toDouble() ?? 0.0,
-      createdAt: json['createdAt'] != null ? DateTime.parse(json['createdAt'].toString()) : null,
+      createdAt: parsedCreatedAt,
     );
   }
 
