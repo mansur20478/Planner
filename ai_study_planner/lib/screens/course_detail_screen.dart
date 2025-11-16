@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/course_model.dart';
 import '../models/task_model.dart';
 import '../services/firestore_service.dart';
@@ -113,6 +115,214 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     }
   }
 
+  Future<void> _showRenameDialog() async {
+    final controller = TextEditingController(text: widget.course.name);
+    
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rename Course'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'Course Name',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (newName != null && newName.isNotEmpty && newName != widget.course.name && mounted) {
+      try {
+        final updatedCourse = widget.course.copyWith(name: newName);
+        await _firestoreService.upsertCourse(updatedCourse);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Renamed to "$newName"'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to rename course: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+    controller.dispose();
+  }
+
+  Future<void> _showAddTaskDialog() async {
+    final titleController = TextEditingController();
+    final descriptionController = TextEditingController();
+    String selectedPriority = 'medium';
+    int estimatedMinutes = 60;
+    
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Add Task'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Task Title *',
+                    border: OutlineInputBorder(),
+                  ),
+                  autofocus: true,
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  value: selectedPriority,
+                  decoration: const InputDecoration(
+                    labelText: 'Priority',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'low', child: Text('Low')),
+                    DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                    DropdownMenuItem(value: 'high', child: Text('High')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => selectedPriority = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: '60',
+                  decoration: const InputDecoration(
+                    labelText: 'Estimated Minutes',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.number,
+                  onChanged: (value) {
+                    estimatedMinutes = int.tryParse(value) ?? 60;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (titleController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please enter a task title')),
+                  );
+                  return;
+                }
+                Navigator.of(context).pop({
+                  'title': titleController.text.trim(),
+                  'description': descriptionController.text.trim(),
+                  'priority': selectedPriority,
+                  'estimatedMinutes': estimatedMinutes,
+                });
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result != null && mounted) {
+      try {
+        // Add task directly to Firestore
+        final taskData = {
+          'title': result['title'],
+          'description': result['description'],
+          'priority': result['priority'],
+          'estimatedMinutes': result['estimatedMinutes'],
+          'week': '',
+          'courseId': widget.course.id,
+          'isCompleted': false,
+          'createdAt': FieldValue.serverTimestamp(),
+        };
+        
+        final userId = FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(userId)
+            .collection('courses')
+            .doc(widget.course.id)
+            .collection('tasks')
+            .add(taskData);
+
+        // Update course task count
+        final courseRef = FirebaseFirestore.instance
+            .collection('users')
+            .doc(userId)
+            .collection('courses')
+            .doc(widget.course.id);
+        
+        final courseDoc = await courseRef.get();
+        final currentCount = courseDoc.data()?['tasks'] as int? ?? 0;
+        await courseRef.update({
+          'tasks': currentCount + 1,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Task added successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to add task: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+    
+    titleController.dispose();
+    descriptionController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final progressPercent = (widget.course.progressPercent * 100).round();
@@ -132,13 +342,25 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
-              if (value == 'delete_all_tasks') {
+              if (value == 'rename') {
+                _showRenameDialog();
+              } else if (value == 'delete_all_tasks') {
                 _showDeleteAllTasksDialog();
               } else if (value == 'delete_course') {
                 _showDeleteCourseDialog();
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'rename',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit, size: 20),
+                    SizedBox(width: 8),
+                    Text('Rename Course'),
+                  ],
+                ),
+              ),
               const PopupMenuItem(
                 value: 'delete_all_tasks',
                 child: Row(
@@ -276,33 +498,44 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   
                   const SizedBox(height: 24),
                   
-                  // Tasks section header
+                  // Tasks section header with Add button
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Tasks',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      if (tasks.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.blue[100],
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            '${tasks.length}',
+                      Row(
+                        children: [
+                          const Text(
+                            'Tasks',
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.blue[800],
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          if (tasks.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.blue[100],
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '${tasks.length}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.blue[800],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        color: Colors.blue,
+                        onPressed: _showAddTaskDialog,
+                        tooltip: 'Add Task',
+                      ),
                     ],
                   ),
                   
@@ -462,15 +695,40 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Task title and priority
+            // Task title and checkbox
             Row(
               children: [
+                Checkbox(
+                  value: task.isCompleted,
+                  onChanged: (bool? value) async {
+                    if (value != null && task.id != null) {
+                      try {
+                        await _firestoreService.updateTaskCompletion(
+                          widget.course.id ?? 'default',
+                          task.id!,
+                          value,
+                        );
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to update task: $e'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
+                    }
+                  },
+                ),
                 Expanded(
                   child: Text(
                     task.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
+                      decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+                      color: task.isCompleted ? Colors.grey : null,
                     ),
                   ),
                 ),
