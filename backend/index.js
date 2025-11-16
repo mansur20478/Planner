@@ -97,8 +97,31 @@ async function generateTasksFromText(syllabusText) {
     model: "gpt-4o-mini",
     messages: [
       {
+        role: "system",
+        content: `You are an expert academic advisor helping students plan their study time. When estimating task duration, be realistic and generous:
+- Reading assignments: 15-30 minutes per chapter
+- Homework assignments: 2-4 hours (120-240 minutes)
+- Project work: 4-8 hours (240-480 minutes) 
+- Test preparation: 3-5 hours (180-300 minutes)
+- Lab work: 2-3 hours (120-180 minutes)
+- Research/writing: 4-6 hours (240-360 minutes)
+Students need adequate time to understand material deeply, not just rush through it.`
+      },
+      {
         role: "user",
-        content: `Given this syllabus:\n${syllabusText}\nReturn ONLY a JSON array of tasks with {title, description, estimatedMinutes, week, priority}`
+        content: `Analyze this course syllabus and generate a comprehensive study plan. For each task, provide realistic time estimates that account for actual learning, not just completion.
+
+Syllabus:
+${syllabusText}
+
+Return ONLY a JSON array of tasks with this exact structure:
+[{
+  "title": "Task name",
+  "description": "Detailed description of what to do",
+  "estimatedMinutes": <realistic number, minimum 60 for homework/assignments>,
+  "week": "Week X or specific date",
+  "priority": "low" | "medium" | "high"
+}]`
       }
     ],
     max_tokens: 2000,
