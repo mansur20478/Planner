@@ -65,7 +65,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _buildCalendarHeader() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       color: Colors.blue.shade50,
       child: Column(
         children: [
@@ -83,11 +83,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   });
                 },
                 icon: const Icon(Icons.chevron_left),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
               ),
               Text(
                 _getMonthYear(_selectedDate),
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -102,10 +104,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   });
                 },
                 icon: const Icon(Icons.chevron_right),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           Row(
             children: [
               'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'
@@ -115,6 +119,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   day,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
+                    fontSize: 12,
                     color: Colors.grey.shade600,
                   ),
                 ),
@@ -128,13 +133,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _buildCalendarGrid() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 7,
-          childAspectRatio: 1.1,
+          childAspectRatio: 1.4,
+          mainAxisSpacing: 2,
+          crossAxisSpacing: 2,
         ),
         itemCount: _getDaysInMonth(),
         itemBuilder: (context, index) {
@@ -155,16 +162,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
               });
             },
             child: Container(
-              margin: const EdgeInsets.all(2),
+              margin: const EdgeInsets.all(1),
               decoration: BoxDecoration(
                 color: isSelected
                     ? Colors.blue
                     : isToday
                         ? Colors.blue.shade100
                         : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(6),
                 border: tasksForDay.isNotEmpty
-                    ? Border.all(color: Colors.orange, width: 2)
+                    ? Border.all(color: Colors.orange, width: 1.5)
                     : null,
               ),
               child: Center(
@@ -174,6 +181,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     Text(
                       day.toString(),
                       style: TextStyle(
+                        fontSize: 13,
                         color: isSelected
                             ? Colors.white
                             : isToday
@@ -186,8 +194,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                     if (tasksForDay.isNotEmpty)
                       Container(
-                        width: 6,
-                        height: 6,
+                        width: 4,
+                        height: 4,
+                        margin: const EdgeInsets.only(top: 2),
                         decoration: BoxDecoration(
                           color: isSelected ? Colors.white : Colors.orange,
                           shape: BoxShape.circle,
@@ -437,23 +446,44 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Future<void> _addSingleTaskToGoogleCalendar(TaskModel task) async {
-    final startDate = task.dueDate ?? DateTime.now();
-    final endDate = startDate.add(Duration(hours: task.estimatedHours > 0 ? task.estimatedHours : 1));
-    
-    final url = _buildGoogleCalendarUrl(
-      title: task.title,
-      description: task.description,
-      startDate: startDate,
-      endDate: endDate,
-    );
+    try {
+      final startDate = task.dueDate ?? DateTime.now();
+      // Set start time to 9:00 AM
+      final startDateTime = DateTime(
+        startDate.year,
+        startDate.month,
+        startDate.day,
+        9,
+        0,
+      );
+      final endDateTime = startDateTime.add(
+        Duration(hours: task.estimatedHours > 0 ? task.estimatedHours : 1),
+      );
+      
+      final url = _buildGoogleCalendarUrl(
+        title: task.title,
+        description: task.description,
+        startDate: startDateTime,
+        endDate: endDateTime,
+      );
 
-    if (await canLaunchUrl(Uri.parse(url))) {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } else {
+      final uri = Uri.parse(url);
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not open Google Calendar'),
+            content: Text('Opening Google Calendar...'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error opening calendar: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -487,11 +517,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final startDateFormatted = _formatDateForUrl(startDate);
     final endDateFormatted = _formatDateForUrl(endDate);
     
-    final baseUrl = 'https://www.google.com/calendar/render?action=TEMPLATE';
     final titleParam = Uri.encodeComponent(title);
-    final descriptionParam = Uri.encodeComponent(description.isEmpty ? 'Study task' : description);
+    final descriptionParam = Uri.encodeComponent(description.isEmpty ? 'Study task from AI Study Planner' : description);
     
-    return '$baseUrl&text=$titleParam&details=$descriptionParam&dates=$startDateFormatted/$endDateFormatted&ctz=UTC';
+    return 'https://www.google.com/calendar/render'
+        '?action=TEMPLATE'
+        '&text=$titleParam'
+        '&details=$descriptionParam'
+        '&dates=$startDateFormatted/$endDateFormatted';
   }
 
   String _formatDateForUrl(DateTime date) {
