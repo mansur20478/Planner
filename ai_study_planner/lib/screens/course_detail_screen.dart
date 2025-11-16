@@ -174,6 +174,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final descriptionController = TextEditingController();
     String selectedPriority = 'medium';
     int estimatedMinutes = 60;
+    DateTime? selectedDueDate;
     
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
@@ -232,6 +233,26 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     estimatedMinutes = int.tryParse(value) ?? 60;
                   },
                 ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now(),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                    );
+                    if (date != null) {
+                      setState(() => selectedDueDate = date);
+                    }
+                  },
+                  icon: const Icon(Icons.calendar_today),
+                  label: Text(
+                    selectedDueDate == null
+                        ? 'Add Due Date (Optional)'
+                        : 'Due: ${selectedDueDate!.month}/${selectedDueDate!.day}/${selectedDueDate!.year}',
+                  ),
+                ),
               ],
             ),
           ),
@@ -253,6 +274,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   'description': descriptionController.text.trim(),
                   'priority': selectedPriority,
                   'estimatedMinutes': estimatedMinutes,
+                  'dueDate': selectedDueDate,
                 });
               },
               child: const Text('Add'),
@@ -274,6 +296,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           'courseId': widget.course.id,
           'isCompleted': false,
           'createdAt': FieldValue.serverTimestamp(),
+          if (result['dueDate'] != null) 'dueDate': Timestamp.fromDate(result['dueDate']),
         };
         
         final userId = FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
