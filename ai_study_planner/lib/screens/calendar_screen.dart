@@ -54,7 +54,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             children: [
               _buildCalendarHeader(),
               _buildCalendarGrid(),
-              const SizedBox(height: 16),
+              const Divider(height: 1, thickness: 2),
               _buildSelectedDateTasks(),
             ],
           );
@@ -65,7 +65,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _buildCalendarHeader() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       color: Colors.blue.shade50,
       child: Column(
         children: [
@@ -128,13 +128,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _buildCalendarGrid() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 7,
-          childAspectRatio: 1,
+          childAspectRatio: 1.1,
         ),
         itemCount: _getDaysInMonth(),
         itemBuilder: (context, index) {
@@ -438,7 +438,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Future<void> _addSingleTaskToGoogleCalendar(TaskModel task) async {
     final startDate = task.dueDate ?? DateTime.now();
-    final endDate = startDate.add(Duration(hours: task.estimatedHours));
+    final endDate = startDate.add(Duration(hours: task.estimatedHours > 0 ? task.estimatedHours : 1));
     
     final url = _buildGoogleCalendarUrl(
       title: task.title,
@@ -448,7 +448,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
 
     if (await canLaunchUrl(Uri.parse(url))) {
-      await launchUrl(Uri.parse(url));
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -487,19 +487,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final startDateFormatted = _formatDateForUrl(startDate);
     final endDateFormatted = _formatDateForUrl(endDate);
     
-    final baseUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE';
+    final baseUrl = 'https://www.google.com/calendar/render?action=TEMPLATE';
     final titleParam = Uri.encodeComponent(title);
     final descriptionParam = Uri.encodeComponent(description.isEmpty ? 'Study task' : description);
     
-    return '$baseUrl&text=$titleParam&details=$descriptionParam&dates=$startDateFormatted/$endDateFormatted';
+    return '$baseUrl&text=$titleParam&details=$descriptionParam&dates=$startDateFormatted/$endDateFormatted&ctz=UTC';
   }
 
   String _formatDateForUrl(DateTime date) {
-    return '${date.year.toString().padLeft(4, '0')}'
-        '${date.month.toString().padLeft(2, '0')}'
-        '${date.day.toString().padLeft(2, '0')}T'
-        '${date.hour.toString().padLeft(2, '0')}'
-        '${date.minute.toString().padLeft(2, '0')}'
-        '${date.second.toString().padLeft(2, '0')}Z';
+    // Convert to UTC for Google Calendar
+    final utcDate = date.toUtc();
+    return '${utcDate.year.toString().padLeft(4, '0')}'
+        '${utcDate.month.toString().padLeft(2, '0')}'
+        '${utcDate.day.toString().padLeft(2, '0')}T'
+        '${utcDate.hour.toString().padLeft(2, '0')}'
+        '${utcDate.minute.toString().padLeft(2, '0')}'
+        '${utcDate.second.toString().padLeft(2, '0')}Z';
   }
 }
