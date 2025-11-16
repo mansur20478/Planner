@@ -95,4 +95,68 @@ class FirestoreService {
       throw Exception('Failed to update task: ${e.toString()}');
     }
   }
+
+  /// Deletes a specific task from a course.
+  /// Also updates the course's task count.
+  Future<void> deleteTask(String courseId, String taskId) async {
+    try {
+      // Delete the task document
+      await _courseTasksCol(courseId).doc(taskId).delete();
+      
+      // Update the course task count
+      final courseRef = _userCoursesCol.doc(courseId);
+      final courseDoc = await courseRef.get();
+      if (courseDoc.exists) {
+        final currentCount = courseDoc.data()?['tasks'] as int? ?? 0;
+        await courseRef.update({
+          'tasks': currentCount > 0 ? currentCount - 1 : 0,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+    } catch (e) {
+      throw Exception('Failed to delete task: ${e.toString()}');
+    }
+  }
+
+  /// Deletes a course and all its associated tasks.
+  Future<void> deleteCourse(String courseId) async {
+    try {
+      // First, delete all tasks in the course
+      final tasksSnapshot = await _courseTasksCol(courseId).get();
+      final batch = _db.batch();
+      
+      for (var doc in tasksSnapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      
+      // Delete the course document
+      batch.delete(_userCoursesCol.doc(courseId));
+      
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Failed to delete course: ${e.toString()}');
+    }
+  }
+
+  /// Deletes all tasks in a specific course (but keeps the course).
+  Future<void> deleteAllTasksInCourse(String courseId) async {
+    try {
+      final tasksSnapshot = await _courseTasksCol(courseId).get();
+      final batch = _db.batch();
+      
+      for (var doc in tasksSnapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      
+      // Update course task count to 0
+      batch.update(_userCoursesCol.doc(courseId), {
+        'tasks': 0,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Failed to delete tasks: ${e.toString()}');
+    }
+  }
 }
