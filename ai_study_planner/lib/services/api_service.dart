@@ -24,6 +24,7 @@ class ApiService {
   /// Parameters:
   /// - [file]: The uploaded file containing syllabus content
   /// - [courseId]: Optional course ID. Defaults to 'planner-global' for general tasks
+  /// - [courseName]: Optional course name for display purposes
   ///
   /// Returns a list of generated tasks. Tasks are also saved to Firestore automatically.
   ///
@@ -35,6 +36,7 @@ class ApiService {
   Future<List<TaskModel>> generateTasksFromFile({
     required PlatformFile file,
     String? courseId,
+    String? courseName,
   }) async {
     final userId = FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
     final finalCourseId = courseId ?? 'planner-global';
@@ -67,6 +69,9 @@ class ApiService {
       // Add additional fields
       request.fields['userId'] = userId;
       request.fields['courseId'] = finalCourseId;
+      if (courseName != null) {
+        request.fields['courseName'] = courseName;
+      }
 
       // Send the request
       final streamedResponse = await request.send();
@@ -107,6 +112,7 @@ class ApiService {
   /// Parameters:
   /// - [syllabusText]: The raw syllabus text to analyze
   /// - [courseId]: Optional course ID. Defaults to 'planner-global' for general tasks
+  /// - [courseName]: Optional course name for display purposes
   ///
   /// Returns a list of generated tasks. Tasks are also saved to Firestore automatically.
   ///
@@ -117,6 +123,7 @@ class ApiService {
   Future<List<TaskModel>> generateTasksFromSyllabus({
     required String syllabusText,
     String? courseId,
+    String? courseName,
   }) async {
     final userId = FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
     final finalCourseId = courseId ?? 'planner-global';
@@ -131,6 +138,7 @@ class ApiService {
           'userId': userId,
           'courseId': finalCourseId,
           'syllabusText': syllabusText,
+          if (courseName != null) 'courseName': courseName,
         }),
       );
 

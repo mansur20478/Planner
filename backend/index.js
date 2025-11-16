@@ -131,22 +131,42 @@ async function generateTasksFromText(syllabusText) {
  * 
  * Firestore structure: users/{userId}/courses/{courseId}/tasks/{taskId}
  * Each task includes serverTimestamp for createdAt field.
+ * Also creates/updates the parent course document to ensure it exists.
  * 
  * @param {string} userId - User ID (defaults to 'demo-user')
  * @param {string} courseId - Course ID (defaults to 'planner-global')
  * @param {Array} tasks - Array of task objects
  * @param {string} source - Generation source: 'text' or 'file'
+ * @param {string} courseName - Optional course name for display
  * @throws {Error} Logs error but doesn't throw to allow API response even if save fails
  */
-async function saveTasksToFirestore(userId, courseId, tasks, source) {
+async function saveTasksToFirestore(userId, courseId, tasks, source, courseName = null) {
   try {
     const batch = db.batch();
-    const tasksCol = db
+    
+    // Create/update the course document first
+    const courseRef = db
       .collection('users')
       .doc(userId)
       .collection('courses')
-      .doc(courseId)
-      .collection('tasks');
+      .doc(courseId);
+    
+    // Calculate course statistics from tasks
+    const totalTasks = tasks.length;
+    const maxWeek = Math.max(...tasks.map(t => parseInt(t.week) || 0), 12);
+    
+    // Set or merge course document with generated data
+    batch.set(courseRef, {
+      name: courseName || courseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+      weeks: maxWeek,
+      tasks: totalTasks,
+      progressPercent: 0.0,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+    
+    // Add all tasks to the subcollection
+    const tasksCol = courseRef.collection('tasks');
 
     tasks.forEach(task => {
       const docRef = tasksCol.doc();
@@ -164,7 +184,7 @@ async function saveTasksToFirestore(userId, courseId, tasks, source) {
     });
 
     await batch.commit();
-    console.log(`[Firestore] Saved ${tasks.length} tasks for user=${userId}, course=${courseId}, source=${source}`);
+    console.log(`[Firestore] Saved course "${courseName || courseId}" with ${tasks.length} tasks for user=${userId}, course=${courseId}, source=${source}`);
   } catch (error) {
     console.error('[Firestore] Error saving tasks:', error.message, error.stack);
     // Don't throw - we want to continue and return tasks even if Firestore save fails
@@ -187,13 +207,13 @@ app.get('/api/health', (req, res) => {
 // Generate tasks from syllabus using OpenAI
 app.post('/api/generate-tasks', async (req, res) => {
   try {
-    const { userId, courseId, syllabusText } = req.body;
+    const { userId, courseId, syllabusText, courseName } = req.body;
     
     // Default values for missing userId/courseId
     const resolvedUserId = userId || 'demo-user';
     const resolvedCourseId = courseId || 'planner-global';
     
-    console.log(`[/api/generate-tasks] Request received - userId: ${resolvedUserId}, courseId: ${resolvedCourseId}, syllabusLength: ${syllabusText ? syllabusText.length : 0}`);
+    console.log(`[/api/generate-tasks] Request received - userId: ${resolvedUserId}, courseId: ${resolvedCourseId}, courseName: ${courseName || 'N/A'}, syllabusLength: ${syllabusText ? syllabusText.length : 0}`);
 
     if (!syllabusText) {
       return res.status(400).json({ error: 'syllabusText is required' });
@@ -202,8 +222,8 @@ app.post('/api/generate-tasks', async (req, res) => {
     // Use the shared helper function
     const tasks = await generateTasksFromText(syllabusText);
     
-    // Save tasks to Firestore
-    await saveTasksToFirestore(resolvedUserId, resolvedCourseId, tasks, 'text');
+    // Save tasks to Firestore with course name
+    await saveTasksToFirestore(resolvedUserId, resolvedCourseId, tasks, 'text', courseName);
     
     res.json({ tasks });
 
@@ -312,8 +332,11 @@ app.post('/api/generate-tasks-from-file', (req, res) => {
       // Use the shared helper function to generate tasks
       const tasks = await generateTasksFromText(syllabusText);
       
-      // Save tasks to Firestore
-      await saveTasksToFirestore(userId, courseId, tasks, 'file');
+      // Extract course name from request body (if provided)
+      const courseName = req.body?.courseName;
+      
+      // Save tasks to Firestore with course document
+      await saveTasksToFirestore(userId, courseId, tasks, 'file', courseName);
       
       res.json({ tasks });
 

@@ -48,6 +48,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
       final tasks = await _apiService.generateTasksFromSyllabus(
         syllabusText: _syllabusController.text,
         courseId: 'planner-global',
+        courseName: 'General Planner',
       );
       
       if (mounted) {
@@ -116,6 +117,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
       final tasks = await _apiService.generateTasksFromFile(
         file: _selectedFile!,
         courseId: 'planner-global',
+        courseName: 'General Planner',
       );
 
       if (mounted) {
