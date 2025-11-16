@@ -142,28 +142,44 @@ async function generateTasksFromText(syllabusText) {
  */
 async function saveTasksToFirestore(userId, courseId, tasks, source, courseName = null) {
   try {
-    const batch = db.batch();
-    
-    // Create/update the course document first
+    // First, check if the course document already exists
     const courseRef = db
       .collection('users')
       .doc(userId)
       .collection('courses')
       .doc(courseId);
     
-    // Calculate course statistics from tasks
-    const totalTasks = tasks.length;
+    const courseDoc = await courseRef.get();
+    const courseExists = courseDoc.exists;
+    const existingData = courseExists ? courseDoc.data() : {};
+    
+    // Calculate course statistics from new tasks
+    const newTasksCount = tasks.length;
     const maxWeek = Math.max(...tasks.map(t => parseInt(t.week) || 0), 12);
     
-    // Set or merge course document with generated data
-    batch.set(courseRef, {
-      name: courseName || courseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-      weeks: maxWeek,
-      tasks: totalTasks,
-      progressPercent: 0.0,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    // Calculate total task count (existing + new)
+    const existingTasksCount = existingData.tasks || 0;
+    const totalTasksCount = existingTasksCount + newTasksCount;
+    
+    console.log(`[Firestore] Course ${courseId} - Exists: ${courseExists}, Existing tasks: ${existingTasksCount}, New tasks: ${newTasksCount}, Total: ${totalTasksCount}`);
+    
+    const batch = db.batch();
+    
+    // Update course document with incremented task count
+    const courseData = {
+      name: courseName || existingData.name || courseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+      weeks: Math.max(maxWeek, existingData.weeks || 0),
+      tasks: totalTasksCount,
+      progressPercent: existingData.progressPercent || 0.0,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    }, { merge: true });
+    };
+    
+    // Only set createdAt for new courses
+    if (!courseExists) {
+      courseData.createdAt = admin.firestore.FieldValue.serverTimestamp();
+    }
+    
+    batch.set(courseRef, courseData, { merge: true });
     
     // Add all tasks to the subcollection
     const tasksCol = courseRef.collection('tasks');
