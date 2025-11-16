@@ -172,178 +172,182 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   Future<void> _showAddTaskDialog() async {
     final titleController = TextEditingController();
     final descriptionController = TextEditingController();
-    String selectedPriority = 'medium';
-    int estimatedMinutes = 60;
-    DateTime? selectedDueDate;
     
-    final result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: const Text('Add Task'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: titleController,
-                  decoration: const InputDecoration(
-                    labelText: 'Task Title *',
-                    border: OutlineInputBorder(),
+    try {
+      String selectedPriority = 'medium';
+      int estimatedMinutes = 60;
+      DateTime? selectedDueDate;
+      
+      final result = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setState) => AlertDialog(
+            title: const Text('Add Task'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(
+                      labelText: 'Task Title *',
+                      border: OutlineInputBorder(),
+                    ),
+                    autofocus: true,
                   ),
-                  autofocus: true,
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Description',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: descriptionController,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      border: OutlineInputBorder(),
+                    ),
+                    maxLines: 3,
                   ),
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  value: selectedPriority,
-                  decoration: const InputDecoration(
-                    labelText: 'Priority',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: selectedPriority,
+                    decoration: const InputDecoration(
+                      labelText: 'Priority',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'low', child: Text('Low')),
+                      DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                      DropdownMenuItem(value: 'high', child: Text('High')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => selectedPriority = value);
+                      }
+                    },
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'low', child: Text('Low')),
-                    DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                    DropdownMenuItem(value: 'high', child: Text('High')),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => selectedPriority = value);
-                    }
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  initialValue: '60',
-                  decoration: const InputDecoration(
-                    labelText: 'Estimated Minutes',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    initialValue: '60',
+                    decoration: const InputDecoration(
+                      labelText: 'Estimated Minutes',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.number,
+                    onChanged: (value) {
+                      estimatedMinutes = int.tryParse(value) ?? 60;
+                    },
                   ),
-                  keyboardType: TextInputType.number,
-                  onChanged: (value) {
-                    estimatedMinutes = int.tryParse(value) ?? 60;
-                  },
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate: DateTime.now(),
-                      firstDate: DateTime.now(),
-                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final date = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now(),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                      );
+                      if (date != null) {
+                        setState(() => selectedDueDate = date);
+                      }
+                    },
+                    icon: const Icon(Icons.calendar_today),
+                    label: Text(
+                      selectedDueDate == null
+                          ? 'Add Due Date (Optional)'
+                          : 'Due: ${selectedDueDate!.month}/${selectedDueDate!.day}/${selectedDueDate!.year}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  if (titleController.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Please enter a task title')),
                     );
-                    if (date != null) {
-                      setState(() => selectedDueDate = date);
-                    }
-                  },
-                  icon: const Icon(Icons.calendar_today),
-                  label: Text(
-                    selectedDueDate == null
-                        ? 'Add Due Date (Optional)'
-                        : 'Due: ${selectedDueDate!.month}/${selectedDueDate!.day}/${selectedDueDate!.year}',
-                  ),
-                ),
-              ],
-            ),
+                    return;
+                  }
+                  Navigator.of(context).pop({
+                    'title': titleController.text.trim(),
+                    'description': descriptionController.text.trim(),
+                    'priority': selectedPriority,
+                    'estimatedMinutes': estimatedMinutes,
+                    'dueDate': selectedDueDate,
+                  });
+                },
+                child: const Text('Add'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (titleController.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please enter a task title')),
-                  );
-                  return;
-                }
-                Navigator.of(context).pop({
-                  'title': titleController.text.trim(),
-                  'description': descriptionController.text.trim(),
-                  'priority': selectedPriority,
-                  'estimatedMinutes': estimatedMinutes,
-                  'dueDate': selectedDueDate,
-                });
-              },
-              child: const Text('Add'),
-            ),
-          ],
         ),
-      ),
-    );
+      );
 
-    if (result != null && mounted) {
-      try {
-        // Add task directly to Firestore
-        final taskData = {
-          'title': result['title'],
-          'description': result['description'],
-          'priority': result['priority'],
-          'estimatedMinutes': result['estimatedMinutes'],
-          'week': '',
-          'courseId': widget.course.id,
-          'isCompleted': false,
-          'createdAt': FieldValue.serverTimestamp(),
-          if (result['dueDate'] != null) 'dueDate': Timestamp.fromDate(result['dueDate']),
-        };
-        
-        final userId = FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(userId)
-            .collection('courses')
-            .doc(widget.course.id)
-            .collection('tasks')
-            .add(taskData);
+      if (result != null && mounted) {
+        try {
+          // Add task directly to Firestore
+          final taskData = {
+            'title': result['title'],
+            'description': result['description'],
+            'priority': result['priority'],
+            'estimatedMinutes': result['estimatedMinutes'],
+            'week': '',
+            'courseId': widget.course.id,
+            'isCompleted': false,
+            'createdAt': FieldValue.serverTimestamp(),
+            if (result['dueDate'] != null) 'dueDate': Timestamp.fromDate(result['dueDate']),
+          };
+          
+          final userId = FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .collection('courses')
+              .doc(widget.course.id)
+              .collection('tasks')
+              .add(taskData);
 
-        // Update course task count
-        final courseRef = FirebaseFirestore.instance
-            .collection('users')
-            .doc(userId)
-            .collection('courses')
-            .doc(widget.course.id);
-        
-        final courseDoc = await courseRef.get();
-        final currentCount = courseDoc.data()?['tasks'] as int? ?? 0;
-        await courseRef.update({
-          'tasks': currentCount + 1,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+          // Update course task count
+          final courseRef = FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .collection('courses')
+              .doc(widget.course.id);
+          
+          final courseDoc = await courseRef.get();
+          final currentCount = courseDoc.data()?['tasks'] as int? ?? 0;
+          await courseRef.update({
+            'tasks': currentCount + 1,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
 
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Task added successfully'),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to add task: $e'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Task added successfully'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Failed to add task: $e'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
         }
       }
+    } finally {
+      // Always dispose controllers, even if dialog was cancelled
+      titleController.dispose();
+      descriptionController.dispose();
     }
-    
-    titleController.dispose();
-    descriptionController.dispose();
   }
 
   @override
