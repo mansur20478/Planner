@@ -30,9 +30,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Start periodic task checking for notifications
+    // Start periodic task checking for notifications from all courses
     _notificationService.startPeriodicCheck(
-      _firestoreService.watchPlannerGlobalTasks(),
+      _firestoreService.watchAllTasks(),
     );
   }
   

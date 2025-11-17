@@ -80,6 +80,26 @@ class FirestoreService {
         }).toList());
   }
 
+  /// Watches all tasks from all courses for the current user.
+  /// This is used for the calendar view to show tasks from all courses.
+  Stream<List<TaskModel>> watchAllTasks() {
+    return _userCoursesCol.snapshots().asyncMap((coursesSnapshot) async {
+      List<TaskModel> allTasks = [];
+      
+      for (var courseDoc in coursesSnapshot.docs) {
+        final tasksSnapshot = await _courseTasksCol(courseDoc.id).get();
+        final tasks = tasksSnapshot.docs.map((doc) {
+          final data = doc.data();
+          data['id'] = doc.id;
+          return TaskModel.fromJson(data);
+        }).toList();
+        allTasks.addAll(tasks);
+      }
+      
+      return allTasks;
+    });
+  }
+
   /// Updates the completion status of a specific task.
   /// Throws an exception if the update fails.
   Future<void> updateTaskCompletion(

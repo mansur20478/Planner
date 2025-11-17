@@ -25,7 +25,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         foregroundColor: Colors.white,
       ),
       body: StreamBuilder<List<TaskModel>>(
-        stream: _firestoreService.watchPlannerGlobalTasks(),
+        stream: _firestoreService.watchAllTasks(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
