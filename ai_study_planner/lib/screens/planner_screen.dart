@@ -3,7 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import '../services/api_service.dart';
 import '../services/firestore_service.dart';
-import '../models/task_model.dart';
+import '../models/course_model.dart';
 
 /// AI-powered task generation screen.
 ///
@@ -27,10 +27,22 @@ class _PlannerScreenState extends State<PlannerScreen> {
   final ApiService _apiService = ApiService();
   final FirestoreService _firestoreService = FirestoreService();
   bool _isDragHover = false;
+  CourseModel? _selectedCourse;
+  bool _tasksGenerated = false;
 
   /// Generates tasks from the text in the syllabus text field.
-  /// Shows validation error if field is empty.
+  /// Shows validation error if field is empty or no course selected.
   Future<void> _generatePlanFromText() async {
+    if (_selectedCourse == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a course first'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    
     if (_syllabusController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -47,18 +59,22 @@ class _PlannerScreenState extends State<PlannerScreen> {
     try {
       final tasks = await _apiService.generateTasksFromSyllabus(
         syllabusText: _syllabusController.text,
-        courseId: 'planner-global',
-        courseName: 'General Planner',
+        courseId: _selectedCourse!.id ?? '',
+        courseName: _selectedCourse!.name,
       );
       
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _tasksGenerated = true;
+          _syllabusController.clear();
+          _selectedFile = null;
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Generated ${tasks.length} tasks successfully using AI!'),
+            content: Text('Generated ${tasks.length} tasks for ${_selectedCourse!.name}!'),
             backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -80,6 +96,16 @@ class _PlannerScreenState extends State<PlannerScreen> {
   /// Opens file picker for selecting syllabus files (PDF, DOC, DOCX, TXT).
   /// Automatically triggers task generation once file is selected.
   Future<void> _pickFile() async {
+    if (_selectedCourse == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a course first'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -107,7 +133,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   /// Sends the selected file to the backend for AI-powered task generation.
   /// Displays success or error message via SnackBar.
   Future<void> _generatePlanFromFile() async {
-    if (_selectedFile == null) return;
+    if (_selectedFile == null || _selectedCourse == null) return;
 
     setState(() {
       _isLoading = true;
@@ -116,18 +142,22 @@ class _PlannerScreenState extends State<PlannerScreen> {
     try {
       final tasks = await _apiService.generateTasksFromFile(
         file: _selectedFile!,
-        courseId: 'planner-global',
-        courseName: 'General Planner',
+        courseId: _selectedCourse!.id ?? '',
+        courseName: _selectedCourse!.name,
       );
 
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _tasksGenerated = true;
+          _syllabusController.clear();
+          _selectedFile = null;
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Generated ${tasks.length} tasks from ${_selectedFile!.name}!'),
+            content: Text('Generated ${tasks.length} tasks for ${_selectedCourse!.name}!'),
             backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -153,6 +183,101 @@ class _PlannerScreenState extends State<PlannerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Course selector
+          const Text(
+            'Select Course',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<List<CourseModel>>(
+            stream: _firestoreService.watchCourses(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const LinearProgressIndicator();
+              }
+
+              final courses = snapshot.data ?? [];
+              
+              if (courses.isEmpty) {
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.orange.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.orange.shade700),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'No courses yet. Create a course in the Courses section first.',
+                          style: TextStyle(fontSize: 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<CourseModel>(
+                    isExpanded: true,
+                    value: _selectedCourse,
+                    hint: const Text('Choose a course for task generation'),
+                    items: courses.map((course) {
+                      return DropdownMenuItem<CourseModel>(
+                        value: course,
+                        child: Text(
+                          course.name,
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (CourseModel? course) {
+                      setState(() {
+                        _selectedCourse = course;
+                        _tasksGenerated = false;
+                      });
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+          
+          // Success message when tasks generated
+          if (_tasksGenerated)
+            Container(
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 24),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.green.shade700),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Tasks generated successfully! View them in the Courses section.',
+                      style: TextStyle(fontSize: 14, color: Colors.green.shade900),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          
           // File upload section
           DropTarget(
             onDragDone: (detail) async {
@@ -312,199 +437,13 @@ class _PlannerScreenState extends State<PlannerScreen> {
             ),
           ),
 
-          const SizedBox(height: 32),
 
-          // Generated tasks section
-          const Text(
-            'Generated Study Tasks',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-
-          StreamBuilder<List<TaskModel>>(
-            stream: _firestoreService.watchPlannerGlobalTasks(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (snapshot.hasError) {
-                return Center(
-                  child: Text('Error: ${snapshot.error}'),
-                );
-              }
-
-              final tasks = snapshot.data ?? [];
-              
-              if (tasks.isEmpty) {
-                return Container(
-                  padding: const EdgeInsets.all(40),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Column(
-                    children: [
-                      Icon(
-                        Icons.assignment_outlined,
-                        size: 48,
-                        color: Colors.grey,
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        'No tasks yet',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Upload a syllabus or paste text above to generate AI-powered study tasks',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              return Column(
-                children: tasks.map((task) => Dismissible(
-                  key: Key(task.id ?? 'task_${task.title}'),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.delete,
-                      color: Colors.white,
-                      size: 32,
-                    ),
-                  ),
-                  confirmDismiss: (direction) async {
-                    return await showDialog(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Delete Task'),
-                        content: Text('Delete "${task.title}"?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(false),
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(true),
-                            style: TextButton.styleFrom(foregroundColor: Colors.red),
-                            child: const Text('Delete'),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                  onDismissed: (direction) async {
-                    try {
-                      await _firestoreService.deleteTask('planner-global', task.id!);
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Deleted "${task.title}"'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
-                      }
-                    } catch (e) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Failed to delete: $e'),
-                            backgroundColor: Colors.red,
-                          ),
-                        );
-                      }
-                    }
-                  },
-                  child: _buildTaskCard(task),
-                )).toList(),
-              );
-            },
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildTaskCard(TaskModel task) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    task.title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-                    ),
-                  ),
-                ),
-                Checkbox(
-                  value: task.isCompleted,
-                  onChanged: (bool? value) {
-                    if (value != null && task.id != null) {
-                      _firestoreService.updateTaskCompletion(
-                        'planner-global',
-                        task.id!,
-                        value,
-                      );
-                    }
-                  },
-                ),
-              ],
-            ),
-            if (task.description.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                task.description,
-                style: TextStyle(
-                  color: Colors.grey.shade700,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-            if (task.estimatedHours > 0) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(Icons.schedule, size: 16, color: Colors.grey.shade600),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${task.estimatedHours} hours estimated',
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+
 
   @override
   void dispose() {
