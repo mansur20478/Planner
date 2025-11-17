@@ -101,6 +101,7 @@ class FirestoreService {
   }
 
   /// Updates the completion status of a specific task.
+  /// Also recalculates and updates the course progress percentage.
   /// Throws an exception if the update fails.
   Future<void> updateTaskCompletion(
     String courseId, 
@@ -111,28 +112,34 @@ class FirestoreService {
       await _courseTasksCol(courseId).doc(taskId).update({
         'isCompleted': isCompleted,
       });
+      
+      // Recalculate and update course progress
+      await _updateCourseProgress(courseId);
     } catch (e) {
       throw Exception('Failed to update task: ${e.toString()}');
     }
   }
 
   /// Deletes a specific task from a course.
-  /// Also updates the course's task count.
+  /// Also updates the course's task count and recalculates progress.
   Future<void> deleteTask(String courseId, String taskId) async {
     try {
       // Delete the task document
       await _courseTasksCol(courseId).doc(taskId).delete();
       
-      // Update the course task count
+      // Get all remaining tasks to recalculate
+      final tasksSnapshot = await _courseTasksCol(courseId).get();
+      final totalTasks = tasksSnapshot.docs.length;
+      final completedTasks = tasksSnapshot.docs.where((doc) => doc.data()['isCompleted'] == true).length;
+      final progress = totalTasks > 0 ? completedTasks / totalTasks : 0.0;
+      
+      // Update the course with new counts and progress
       final courseRef = _userCoursesCol.doc(courseId);
-      final courseDoc = await courseRef.get();
-      if (courseDoc.exists) {
-        final currentCount = courseDoc.data()?['tasks'] as int? ?? 0;
-        await courseRef.update({
-          'tasks': currentCount > 0 ? currentCount - 1 : 0,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
+      await courseRef.update({
+        'tasks': totalTasks,
+        'progressPercent': progress,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     } catch (e) {
       throw Exception('Failed to delete task: ${e.toString()}');
     }
@@ -168,15 +175,35 @@ class FirestoreService {
         batch.delete(doc.reference);
       }
       
-      // Update course task count to 0
+      // Update course task count to 0 and reset progress
       batch.update(_userCoursesCol.doc(courseId), {
         'tasks': 0,
+        'progressPercent': 0.0,
         'updatedAt': FieldValue.serverTimestamp(),
       });
       
       await batch.commit();
     } catch (e) {
       throw Exception('Failed to delete tasks: ${e.toString()}');
+    }
+  }
+  
+  /// Recalculates and updates the progress percentage for a course.
+  /// Progress is calculated as: (completed tasks / total tasks) * 100
+  Future<void> _updateCourseProgress(String courseId) async {
+    try {
+      final tasksSnapshot = await _courseTasksCol(courseId).get();
+      final totalTasks = tasksSnapshot.docs.length;
+      final completedTasks = tasksSnapshot.docs.where((doc) => doc.data()['isCompleted'] == true).length;
+      
+      final progress = totalTasks > 0 ? completedTasks / totalTasks : 0.0;
+      
+      await _userCoursesCol.doc(courseId).update({
+        'progressPercent': progress,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Failed to update course progress: ${e.toString()}');
     }
   }
 }

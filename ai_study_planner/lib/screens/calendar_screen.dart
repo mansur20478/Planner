@@ -160,6 +160,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
               setState(() {
                 _selectedDate = date;
               });
+              
+              // Show dialog if there are tasks for this date
+              if (tasksForDay.isNotEmpty) {
+                _showTasksDialog(date, tasksForDay);
+              }
             },
             child: Container(
               margin: const EdgeInsets.all(1),
@@ -536,5 +541,117 @@ class _CalendarScreenState extends State<CalendarScreen> {
         '${utcDate.hour.toString().padLeft(2, '0')}'
         '${utcDate.minute.toString().padLeft(2, '0')}'
         '${utcDate.second.toString().padLeft(2, '0')}Z';
+  }
+  
+  /// Shows a dialog with all tasks for the selected date
+  void _showTasksDialog(DateTime date, List<TaskModel> tasks) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Tasks for ${_formatDate(date)}',
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: tasks.length,
+            itemBuilder: (context, index) {
+              final task = tasks[index];
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: Checkbox(
+                    value: task.isCompleted,
+                    onChanged: (bool? value) {
+                      if (value != null && task.id != null) {
+                        _firestoreService.updateTaskCompletion(
+                          task.courseId,
+                          task.id!,
+                          value,
+                        );
+                      }
+                    },
+                  ),
+                  title: Text(
+                    task.title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (task.description.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          task.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        ),
+                      ],
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: _getPriorityColor(task.priority),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              task.priority.toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          if (task.estimatedHours > 0) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              '${task.estimatedHours}h',
+                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    onPressed: () => _addSingleTaskToGoogleCalendar(task),
+                    tooltip: 'Add to Calendar',
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+          if (tasks.isNotEmpty)
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _addTasksToGoogleCalendar(tasks);
+              },
+              icon: const Icon(Icons.calendar_today, size: 16),
+              label: const Text('Add All'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
