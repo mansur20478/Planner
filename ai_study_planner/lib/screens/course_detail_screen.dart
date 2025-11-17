@@ -4,7 +4,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/course_model.dart';
 import '../models/task_model.dart';
 import '../services/firestore_service.dart';
-import '../services/notification_service.dart';
 
 /// Course detail screen showing course information and tasks.
 ///
@@ -305,30 +304,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         };
         
         final userId = FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
-        final docRef = await FirebaseFirestore.instance
+        await FirebaseFirestore.instance
             .collection('users')
             .doc(userId)
             .collection('courses')
             .doc(widget.course.id)
             .collection('tasks')
             .add(taskData);
-        
-        // Schedule notification if task has due date
-        if (result['dueDate'] != null) {
-          final newTask = TaskModel(
-            id: docRef.id,
-            title: result['title'],
-            description: result['description'],
-            priority: result['priority'],
-            estimatedMinutes: result['estimatedMinutes'] as int,
-            estimatedHours: (result['estimatedMinutes'] as int) ~/ 60,
-            week: '',
-            courseId: widget.course.id ?? '',
-            isCompleted: false,
-            dueDate: result['dueDate'],
-          );
-          await NotificationService().scheduleTaskNotifications(newTask);
-        }
 
         // Update course task count
         final courseRef = FirebaseFirestore.instance

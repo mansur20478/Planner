@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
+import '../services/notification_service.dart';
 import 'planner_screen.dart';
 import 'courses_screen.dart';
 import 'calendar_screen.dart';
@@ -21,7 +23,24 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final AuthService _authService = AuthService();
+  final FirestoreService _firestoreService = FirestoreService();
+  final NotificationService _notificationService = NotificationService();
   int _selectedIndex = 0;
+  
+  @override
+  void initState() {
+    super.initState();
+    // Start periodic task checking for notifications
+    _notificationService.startPeriodicCheck(
+      _firestoreService.watchPlannerGlobalTasks(),
+    );
+  }
+  
+  @override
+  void dispose() {
+    _notificationService.stopPeriodicCheck();
+    super.dispose();
+  }
   
   final List<Widget> _screens = [
     const HomeTab(),
