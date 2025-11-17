@@ -94,7 +94,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   }
 
   /// Opens file picker for selecting syllabus files (PDF, DOC, DOCX, TXT).
-  /// Automatically triggers task generation once file is selected.
+  /// File is stored but generation happens when user clicks the button.
   Future<void> _pickFile() async {
     if (_selectedCourse == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -115,8 +115,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
       if (result != null) {
         setState(() {
           _selectedFile = result.files.first;
+          _tasksGenerated = false;
         });
-        await _generatePlanFromFile();
       }
     } catch (e) {
       if (mounted) {
@@ -179,7 +179,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -289,6 +289,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                     size: 0,
                     path: file.path,
                   );
+                  _tasksGenerated = false;
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('File dropped: ${file.name}')),

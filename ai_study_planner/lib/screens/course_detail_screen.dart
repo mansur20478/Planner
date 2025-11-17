@@ -509,7 +509,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                               Expanded(
                                 child: _buildStatItem(
                                   'Current Tasks',
-                                  '${tasks.length}',
+                                  '${tasks.where((t) => !t.isCompleted).length}',
                                   Icons.list,
                                 ),
                               ),
