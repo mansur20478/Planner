@@ -228,22 +228,22 @@ class _PlannerScreenState extends State<PlannerScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: DropdownButtonHideUnderline(
-                  child: DropdownButton<CourseModel>(
+                  child: DropdownButton<String>(
                     isExpanded: true,
-                    value: _selectedCourse,
+                    value: _selectedCourse?.id,
                     hint: const Text('Choose a course for task generation'),
                     items: courses.map((course) {
-                      return DropdownMenuItem<CourseModel>(
-                        value: course,
+                      return DropdownMenuItem<String>(
+                        value: course.id,
                         child: Text(
                           course.name,
                           style: const TextStyle(fontSize: 16),
                         ),
                       );
                     }).toList(),
-                    onChanged: (CourseModel? course) {
+                    onChanged: (String? courseId) {
                       setState(() {
-                        _selectedCourse = course;
+                        _selectedCourse = courses.firstWhere((c) => c.id == courseId);
                         _tasksGenerated = false;
                       });
                     },
