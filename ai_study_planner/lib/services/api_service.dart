@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/task_model.dart';
+import 'notification_service.dart';
 
 /// Service for communicating with the Node.js backend API.
 ///
@@ -81,9 +82,19 @@ class ApiService {
         final data = json.decode(response.body) as Map<String, dynamic>;
         final taskList = data['tasks'] as List;
         
-        return taskList
+        final tasks = taskList
             .map((taskJson) => TaskModel.fromJson(taskJson as Map<String, dynamic>))
             .toList();
+        
+        // Schedule notifications for tasks with due dates
+        final notificationService = NotificationService();
+        for (final task in tasks) {
+          if (task.dueDate != null) {
+            await notificationService.scheduleTaskNotifications(task);
+          }
+        }
+        
+        return tasks;
       } else {
         String message = 'Failed to generate tasks from file';
         try {
@@ -146,9 +157,19 @@ class ApiService {
         final data = json.decode(response.body) as Map<String, dynamic>;
         final taskList = data['tasks'] as List;
         
-        return taskList
+        final tasks = taskList
             .map((taskJson) => TaskModel.fromJson(taskJson as Map<String, dynamic>))
             .toList();
+        
+        // Schedule notifications for tasks with due dates
+        final notificationService = NotificationService();
+        for (final task in tasks) {
+          if (task.dueDate != null) {
+            await notificationService.scheduleTaskNotifications(task);
+          }
+        }
+        
+        return tasks;
       } else {
         String message = 'Failed to generate tasks';
         try {

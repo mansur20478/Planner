@@ -30,6 +30,10 @@ dependencies:
   # URL launcher for calendar integration
   url_launcher: ^6.2.1
   
+  # Local notifications
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.9.2
+  
   # State management
   provider: ^6.1.1
 
