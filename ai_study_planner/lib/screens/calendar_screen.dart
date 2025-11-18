@@ -140,8 +140,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 7,
           childAspectRatio: 1.4,
-          mainAxisSpacing: 2,
-          crossAxisSpacing: 2,
+          mainAxisSpacing: 0,
+          crossAxisSpacing: 0,
         ),
         itemCount: _getDaysInMonth(),
         itemBuilder: (context, index) {
