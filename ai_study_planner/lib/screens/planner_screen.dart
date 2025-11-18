@@ -307,7 +307,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
               });
             },
             child: Container(
-              height: 200,
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: _isDragHover
                     ? Colors.blue.withOpacity(0.1)
@@ -321,13 +321,14 @@ class _PlannerScreenState extends State<PlannerScreen> {
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.cloud_upload_outlined,
                     size: 48,
                     color: _isDragHover ? Colors.blue : Colors.grey,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Text(
                     _selectedFile != null
                         ? 'File selected: ${_selectedFile!.name}'
@@ -339,8 +340,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
                           : Colors.grey.shade600,
                       fontWeight: FontWeight.w500,
                     ),
+                    textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     'Supported formats: TXT, PDF, DOC, DOCX',
                     style: TextStyle(
@@ -348,7 +350,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                       color: Colors.grey.shade500,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   ElevatedButton.icon(
                     onPressed: _pickFile,
                     icon: const Icon(Icons.attach_file),

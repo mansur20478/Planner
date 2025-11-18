@@ -167,7 +167,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
               }
             },
             child: Container(
-              margin: const EdgeInsets.all(1),
               decoration: BoxDecoration(
                 color: isSelected
                     ? Colors.blue
