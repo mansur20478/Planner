@@ -38,12 +38,12 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBx_fake_key_for_development',
-    appId: '1:123456789:web:abcdef',
-    messagingSenderId: '123456789',
-    projectId: 'ai-planner-app',
-    authDomain: 'ai-planner-app.firebaseapp.com',
-    storageBucket: 'ai-planner-app.appspot.com',
+    apiKey: 'AIzaSyCygPou-yM1-e1hA8X9efL-WG6kgodSYBU',
+    authDomain: 'ai-planner-app-gcp.firebaseapp.com',
+    projectId: 'ai-planner-app-gcp',
+    storageBucket: 'ai-planner-app-gcp.firebasestorage.app',
+    messagingSenderId: '1006584271656',
+    appId: '1:1006584271656:web:4c42bc37302ca9f027761d',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
