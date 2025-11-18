@@ -1,234 +1,175 @@
 # AI Study Planner
 
-An intelligent study planning application that uses AI to generate personalized study tasks from course syllabi. Built with Flutter, Firebase, and OpenAI.
+A smart study planner that turns your course syllabi into organized, actionable study plans. We use AI to help you stay on top of your coursework without the usual planning headache.
 
-## 🚀 Features
+## Features
 
-- **AI-Powered Task Generation**: Upload syllabi or paste text, and OpenAI automatically creates structured study tasks
-- **Google Authentication**: Secure sign-in with Google accounts
-- **Real-time Sync**: Firebase Firestore integration for instant updates across devices
-- **Course Management**: Organize tasks by courses with progress tracking
-- **Multiple Input Methods**: Support for file uploads (PDF, DOCX, TXT) or direct text input
-- **Google Calendar Integration**: Sync your study schedule (Calendar screen)
-- **Task Tracking**: Mark tasks as complete and monitor your progress
+- **AI Task Generation**: Drop in your syllabus (PDF, Word, or just paste the text) and get a structured study plan in seconds
+- **Google Sign-In**: Quick and secure login with your Google account
+- **Live Sync**: Your tasks update instantly across all your devices thanks to Firebase
+- **Course Organization**: Keep track of multiple courses with automatic progress tracking
+- **Calendar Integration**: Export tasks to Google Calendar so everything's in one place
+- **Progress Tracking**: Check off tasks as you complete them and watch your progress grow
 
-## 📋 Architecture
+## How It Works
 
 ```
-┌─────────────────┐
-│  Flutter App    │
-│  (Frontend)     │
-└────────┬────────┘
-         │
-         ├──────────────┐
-         │              │
-         ▼              ▼
-┌─────────────┐  ┌──────────────┐
-│  Firebase   │  │  Node.js     │
-│  Auth &     │  │  Backend API │
-│  Firestore  │  │              │
-└─────────────┘  └──────┬───────┘
-                        │
-                        ▼
-                 ┌──────────────┐
-                 │   OpenAI     │
-                 │   GPT-4o     │
-                 │   mini       │
-                 └──────────────┘
+Your Phone/Tablet          Cloud Services
+    │                            │
+    ├──► Firebase ────────────┐  │
+    │    (Login & Storage)    │  │
+    │                         │  │
+    └──► Node.js Server ──────┼──┘
+         (Processes syllabi)  │
+                             │
+                             ▼
+                        OpenAI GPT-4
+                        (Generates tasks)
 ```
 
-### Firestore Data Structure
+## What's Stored Where
+
+All your data lives in Firebase Firestore:
 
 ```
 users/
-  {userId}/
+  {your-user-id}/
     courses/
-      {courseId}/
-        - name, courseCode, instructor, weeks, tasks count
+      {course-id}/
+        - name, courseCode, instructor
+        - task count, progress percentage
         tasks/
-          {taskId}/
-            - title, description, estimatedMinutes
-            - week, priority, isCompleted
-            - createdAt, dueDate
+          {task-id}/
+            - title, description
+            - due date, priority, completion status
+            - estimated hours
 ```
 
-**Special Course IDs**:
-- `planner-global`: Used for general tasks not tied to a specific course
+## Tech Stack
 
-## 🛠️ Tech Stack
+**Mobile App (Flutter)**
+- Flutter 3.38.1 for iOS and Android
+- Firebase for authentication and database
+- Material Design 3 for a clean, modern interface
 
-### Frontend (Flutter)
-- **Flutter SDK**: 3.38.1
-- **Firebase Auth**: Google Sign-In authentication
-- **Cloud Firestore**: Real-time database
-- **file_picker**: File upload support
-- **desktop_drop**: Drag-and-drop file interface
-- **http**: Backend API communication
+**Backend (Node.js)**
+- Express server handling file uploads and AI requests
+- OpenAI GPT-4o-mini for intelligent task generation
+- Supports PDF, Word docs, and plain text
 
-### Backend (Node.js)
-- **Express**: Web server framework
-- **OpenAI API**: GPT-4o-mini for task generation
-- **Firebase Admin SDK**: Firestore write operations
-- **multer**: File upload handling
-- **pdf-parse**: PDF text extraction
-- **mammoth**: DOCX text extraction
+## Getting Started
 
-### Cloud Services
-- **Firebase**: Authentication and database
-- **OpenAI**: AI task generation
-- **Google Calendar**: Schedule integration
-
-## 📦 Installation
-
-### Prerequisites
-- Flutter SDK (3.0.0 or higher)
-- Node.js (14.0 or higher)
-- Firebase project with Firestore and Authentication enabled
+### What You'll Need
+- Flutter SDK (version 3.0+)
+- Node.js (version 14+)
+- A Firebase project (free tier works fine)
 - OpenAI API key
-- Android Studio (for Android development)
+- Android Studio or VS Code
 
 ### Backend Setup
 
-1. **Navigate to backend directory**:
+1. **Go to the backend folder**:
    ```bash
    cd backend
    ```
 
-2. **Install dependencies**:
+2. **Install packages**:
    ```bash
    npm install
    ```
 
-3. **Configure environment variables**:
-   Create a `.env` file in the `backend/` directory:
+3. **Set up your environment**:
+   Create a `.env` file in the backend folder:
    ```env
-   OPENAI_API_KEY=your_openai_api_key_here
+   OPENAI_API_KEY=your_key_here
    PORT=3000
    ```
 
-4. **Add Firebase service account**:
-   - Go to Firebase Console → Project Settings → Service Accounts
-   - Generate new private key
-   - Save as `firebase-service-account.json` in `backend/` directory
-   - ⚠️ **NEVER commit this file to git**
+4. **Add Firebase credentials**:
+   - Head to Firebase Console → Project Settings → Service Accounts
+   - Click "Generate new private key"
+   - Save the file as `firebase-service-account.json` in the backend folder
+   - **Important**: Don't commit this file to git!
 
-5. **Start the backend server**:
+5. **Start the server**:
    ```bash
    npm start
    ```
    
-   Server will run at `http://localhost:3000`
+   You should see it running at `http://localhost:3000`
 
 ### Flutter App Setup
 
-1. **Navigate to Flutter app directory**:
+1. **Go to the app folder**:
    ```bash
    cd ai_study_planner
    ```
 
-2. **Install Flutter dependencies**:
+2. **Install dependencies**:
    ```bash
    flutter pub get
    ```
 
-3. **Configure Firebase**:
-   - Add your `google-services.json` (Android) to `android/app/`
-   - Add your `GoogleService-Info.plist` (iOS) to `ios/Runner/`
-   - Update Firebase configuration in `lib/main.dart` if needed
+3. **Add Firebase config files**:
+   - For Android: Add `google-services.json` to `android/app/`
+   - For iOS: Add `GoogleService-Info.plist` to `ios/Runner/`
 
 4. **Run the app**:
-   
-   For Android emulator:
    ```bash
    flutter run
    ```
 
-   For web (note: Firebase web has known compatibility issues):
-   ```bash
-   flutter run -d chrome
-   ```
+## Using the App
 
-## 🔑 API Keys and Credentials
+1. Sign in with your Google account
+2. Tap "Planner" in the bottom navigation
+3. Upload your syllabus or paste the text
+4. Hit "Generate Study Plan"
+5. Watch as AI creates your tasks
+6. Check them off as you complete them
+7. Export to Google Calendar if you want
 
-You will need to obtain:
+## Troubleshooting
 
-1. **OpenAI API Key**: https://platform.openai.com/api-keys
-2. **Firebase Project**: https://console.firebase.google.com/
-   - Enable Google Sign-In in Authentication
-   - Create Firestore database
-   - Download service account JSON for backend
-   - Download `google-services.json` (Android) or `GoogleService-Info.plist` (iOS)
+**Backend won't start?**
+- Check that your `.env` file has the OpenAI API key
+- Make sure `firebase-service-account.json` is in the right place
+- Try a different port if 3000 is taken
 
-⚠️ **Security Note**: Never commit API keys or service account files to version control. Use `.env` files and add them to `.gitignore`.
-
-## 🧪 Testing
-
-### Android Emulator
-1. Create an Android Virtual Device (AVD) in Android Studio
-2. Launch the emulator
-3. Run `flutter devices` to verify detection
-4. Run `flutter run` to install and launch the app
-
-### Known Issues
-- **Web Platform**: Firebase Auth web compatibility issues with firebase_auth_web-5.8.13
-- **Windows Desktop**: Requires Visual Studio with "Desktop development with C++" workload
-- Recommend using Android emulator or iOS simulator for testing
-
-## 📱 App Screens
-
-1. **Login Screen**: Google Sign-In authentication
-2. **Dashboard**: Overview of tasks, courses, and study stats
-3. **Planner**: AI task generation from syllabi (text or file upload)
-4. **Courses**: Manage courses and view course-specific tasks
-5. **Calendar**: Google Calendar integration for scheduling
-
-## 🔄 Workflow
-
-1. **Sign in** with Google account
-2. **Navigate to Planner** screen
-3. **Upload a syllabus** file (PDF/DOCX/TXT) or paste syllabus text
-4. **Click "Generate Study Plan"** - AI analyzes content and creates tasks
-5. **View generated tasks** in the Planner or Courses screens
-6. **Mark tasks complete** as you work through them
-7. **Track progress** on the Dashboard
-
-## 🐛 Troubleshooting
-
-### Backend won't start
-- Verify `.env` file exists with `OPENAI_API_KEY`
-- Check `firebase-service-account.json` is present and valid
-- Ensure port 3000 is not already in use
-
-### Flutter build errors
+**Flutter errors?**
 - Run `flutter clean && flutter pub get`
-- Check that Firebase configuration files are in correct locations
-- Verify Flutter SDK version with `flutter --version`
+- Make sure your Firebase files are in the right folders
+- Check `flutter doctor` for any setup issues
 
-### Task generation fails
-- Check backend server is running at `http://localhost:3000`
-- Verify OpenAI API key is valid and has credits
-- Check browser/app can reach localhost (for emulator: use `10.0.2.2:3000`)
+**Tasks not generating?**
+- Is the backend server running?
+- Check if your OpenAI API key is valid and has credits
+- For Android emulator, use `10.0.2.2:3000` instead of `localhost:3000`
 
-### Android build fails
-- Ensure Android SDK is installed via Android Studio
-- Run `flutter doctor` to check for issues
-- Try regenerating platform files: `flutter create --platforms=android .`
+## Security Notes
 
-## 📄 License
+- Never commit your `.env` file
+- Keep `firebase-service-account.json` private
+- Add both to your `.gitignore`
+- Your OpenAI API key should stay secret
 
-This project is for educational purposes. OpenAI API usage is subject to OpenAI's terms of service.
+## Known Issues
 
-## 🤝 Contributing
+- Web version has some Firebase auth quirks
+- Windows builds need Visual Studio with C++ tools
+- Best experience is on Android/iOS
 
-This is a student project. Feel free to fork and experiment!
+## License
 
-## 📞 Support
+Educational project - feel free to learn from it!
 
-For issues or questions, please refer to:
-- Flutter documentation: https://docs.flutter.dev/
-- Firebase documentation: https://firebase.google.com/docs
-- OpenAI API documentation: https://platform.openai.com/docs
+## Need Help?
+
+Check out these resources:
+- [Flutter Docs](https://docs.flutter.dev/)
+- [Firebase Docs](https://firebase.google.com/docs)
+- [OpenAI API Docs](https://platform.openai.com/docs)
 
 ---
 
-**Built with ❤️ using Flutter, Firebase, and OpenAI**
+Built with Flutter, Firebase, and OpenAI

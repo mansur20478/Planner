@@ -51,7 +51,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 final newCourse = CourseModel(
                   id: courseId,
                   name: name,
-                  weeks: 12,
+                  weeks: 0,
                   tasks: 0,
                   progressPercent: 0.0,
                   createdAt: DateTime.now(),

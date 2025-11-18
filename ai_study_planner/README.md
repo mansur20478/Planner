@@ -1,38 +1,38 @@
 # AI Study Planner
 
-An AI-powered study planner that helps students organize their coursework and create personalized study schedules.
+A mobile app that helps students turn their syllabi into actionable study plans using AI. Upload your syllabus, get organized tasks, and track your progress.
 
 ## Features
 
-- **Smart Authentication**: Sign in with Google for seamless access
-- **Course Management**: Add and track multiple courses with progress indicators
-- **AI-Powered Planning**: Upload syllabi and get AI-generated study schedules
-- **Calendar Integration**: Sync with Google Calendar and other calendar apps
-- **Progress Tracking**: Monitor study hours and task completion
+- **Simple Login**: Sign in with Google
+- **Course Management**: Add courses and track your progress
+- **AI Planning**: Upload syllabi and let AI create your study schedule
+- **Calendar Sync**: Export tasks to Google Calendar
+- **Progress Tracking**: See how much you've accomplished
 
 ## Getting Started
 
-### Prerequisites
+### What You Need
 
-- Flutter SDK (latest stable version)
+- Flutter SDK (latest stable)
 - Dart SDK
-- Android Studio / VS Code with Flutter extensions
-- Android emulator or physical device for testing
+- Android Studio or VS Code with Flutter
+- An Android device or emulator
 
 ### Installation
 
-1. Clone the repository:
+1. Clone the repo:
 ```bash
 git clone https://github.com/yeabsira-mesfin/Planner.git
 cd Planner/ai_study_planner
 ```
 
-2. Install dependencies:
+2. Get dependencies:
 ```bash
 flutter pub get
 ```
 
-3. Run the app:
+3. Run it:
 ```bash
 flutter run
 ```
@@ -41,44 +41,38 @@ flutter run
 
 ```
 lib/
-├── main.dart                 # App entry point
-├── screens/                  # Screen widgets
-│   ├── login_screen.dart
-│   ├── home_screen.dart
-│   ├── courses_screen.dart
-│   ├── planner_screen.dart
-│   └── calendar_screen.dart
-├── widgets/                  # Shared widgets
-├── services/                 # API and external services
-│   └── api_service.dart
-└── state/                   # State management
-    └── auth_state.dart
+├── main.dart                 # App entry
+├── screens/                  # All screens
+│   ├── login_screen.dart    # Google sign in
+│   ├── home_screen.dart     # Dashboard
+│   ├── courses_screen.dart  # Course management
+│   ├── planner_screen.dart  # AI task generation
+│   └── calendar_screen.dart # Calendar view
+├── services/                # Backend stuff
+│   └── api_service.dart     # API calls
+└── state/                   # App state
+    └── auth_state.dart      # Auth management
 ```
 
 ## Current Status
 
-This is the initial frontend shell with:
-- ✅ Authentication flow (mocked)
-- ✅ Bottom navigation
-- ✅ All main screens implemented
-- ✅ Material 3 design
-- ✅ API service structure
-- 🚧 Backend integration (coming soon)
-- 🚧 Real Firebase authentication
-- 🚧 AI syllabus processing
+What's working:
+- ✅ Google authentication
+- ✅ All main screens
+- ✅ Course management
+- ✅ Task sorting and filtering
+- ✅ Calendar integration
+- ✅ Real-time updates
+- ✅ Firebase backend
+- ✅ AI task generation
 
-## Technologies Used
+## Tech Used
 
-- **Flutter** - Cross-platform mobile development
-- **Provider** - State management
-- **Material 3** - Modern Material Design
-- **Firebase** (planned) - Authentication and backend
-- **Google Sign-In** - Authentication provider
-
-## Contributing
-
-This project is part of a team development effort. Frontend implementation is handled by the current team member.
+- **Flutter** - Mobile framework
+- **Firebase** - Backend and auth
+- **Material 3** - Modern UI
+- **OpenAI** - AI task generation
 
 ## License
 
-This project is private and not licensed for public use.
+Private project - not for public use

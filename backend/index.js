@@ -178,7 +178,7 @@ async function saveTasksToFirestore(userId, courseId, tasks, source, courseName 
     
     // Calculate course statistics from new tasks
     const newTasksCount = tasks.length;
-    const maxWeek = Math.max(...tasks.map(t => parseInt(t.week) || 0), 12);
+    const maxWeek = Math.max(...tasks.map(t => parseInt(t.week) || 0), 0);
     
     // Calculate total task count (existing + new)
     const existingTasksCount = existingData.tasks || 0;
