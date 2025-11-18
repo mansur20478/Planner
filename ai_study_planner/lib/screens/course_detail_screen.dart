@@ -25,6 +25,40 @@ class CourseDetailScreen extends StatefulWidget {
 
 class _CourseDetailScreenState extends State<CourseDetailScreen> {
   final FirestoreService _firestoreService = FirestoreService();
+  String _sortBy = 'date'; // 'date', 'priority', 'week'
+  bool _hideDoneTasks = false;
+
+  List<TaskModel> _sortAndFilterTasks(List<TaskModel> tasks) {
+    // Filter out completed tasks if needed
+    var filteredTasks = _hideDoneTasks 
+        ? tasks.where((task) => !task.isCompleted).toList()
+        : tasks;
+    
+    // Sort tasks
+    filteredTasks.sort((a, b) {
+      if (_sortBy == 'date') {
+        // Sort by due date (tasks with no date go to end)
+        if (a.dueDate == null && b.dueDate == null) return 0;
+        if (a.dueDate == null) return 1;
+        if (b.dueDate == null) return -1;
+        return a.dueDate!.compareTo(b.dueDate!);
+      } else if (_sortBy == 'priority') {
+        // Sort by priority: high > medium > low
+        final priorityOrder = {'high': 0, 'medium': 1, 'low': 2};
+        final aPriority = priorityOrder[a.priority.toLowerCase()] ?? 3;
+        final bPriority = priorityOrder[b.priority.toLowerCase()] ?? 3;
+        return aPriority.compareTo(bPriority);
+      } else if (_sortBy == 'week') {
+        // Sort by week number
+        final aWeek = int.tryParse(a.week.replaceAll(RegExp(r'[^0-9]'), '')) ?? 999;
+        final bWeek = int.tryParse(b.week.replaceAll(RegExp(r'[^0-9]'), '')) ?? 999;
+        return aWeek.compareTo(bWeek);
+      }
+      return 0;
+    });
+    
+    return filteredTasks;
+  }
 
   Future<void> _showDeleteAllTasksDialog() async {
     final confirmed = await showDialog<bool>(
@@ -544,7 +578,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                '${tasks.length}',
+                                '${_sortAndFilterTasks(tasks).length}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -563,12 +597,100 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     ],
                   ),
                   
+                  const SizedBox(height: 12),
+                  
+                  // Sort and filter controls
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey.shade300),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: _sortBy,
+                              isExpanded: true,
+                              items: const [
+                                DropdownMenuItem(value: 'date', child: Text('Sort by Date')),
+                                DropdownMenuItem(value: 'priority', child: Text('Sort by Priority')),
+                                DropdownMenuItem(value: 'week', child: Text('Sort by Week')),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) {
+                                  setState(() => _sortBy = value);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            Checkbox(
+                              value: _hideDoneTasks,
+                              onChanged: (value) {
+                                setState(() => _hideDoneTasks = value ?? false);
+                              },
+                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            const Text('Hide done', style: TextStyle(fontSize: 13)),
+                            const SizedBox(width: 8),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  
                   const SizedBox(height: 16),
                   
                   // Tasks list
                   Expanded(
-                    child: tasks.isEmpty
-                        ? Center(
+                    child: Builder(
+                      builder: (context) {
+                        final sortedTasks = _sortAndFilterTasks(tasks);
+                      
+                      if (sortedTasks.isEmpty && _hideDoneTasks && tasks.isNotEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                size: 64,
+                                color: Colors.green[400],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'All tasks completed!',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Uncheck "Hide done" to see them',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey[500],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      
+                      if (sortedTasks.isEmpty) {
+                        return Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -595,11 +717,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                                 ),
                               ],
                             ),
-                          )
-                        : ListView.builder(
-                            itemCount: tasks.length,
+                          );
+                      }
+                      
+                      return ListView.builder(
+                            itemCount: sortedTasks.length,
                             itemBuilder: (context, index) {
-                              final task = tasks[index];
+                              final task = sortedTasks[index];
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
                                 child: Dismissible(
@@ -669,7 +793,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                                 ),
                               );
                             },
-                          ),
+                          );
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -807,17 +933,25 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                Icon(
-                  Icons.calendar_today,
-                  size: 16,
-                  color: Colors.grey[500],
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  task.week,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
+                Tooltip(
+                  message: 'Course week (${task.week} of ${widget.course.weeks} total weeks)',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.calendar_today,
+                        size: 16,
+                        color: Colors.grey[500],
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        task.week,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
