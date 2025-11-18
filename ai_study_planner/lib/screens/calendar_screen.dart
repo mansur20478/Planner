@@ -600,21 +600,25 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: Padding(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Checkbox(
-                              value: task.isCompleted,
-                              onChanged: (bool? value) {
-                                if (value != null && task.id != null) {
-                                  _firestoreService.updateTaskCompletion(
-                                    task.courseId,
-                                    task.id!,
-                                    value,
-                                  );
-                                }
-                              },
+                            SizedBox(
+                              width: 40,
+                              child: Checkbox(
+                                value: task.isCompleted,
+                                onChanged: (bool? value) {
+                                  if (value != null && task.id != null) {
+                                    _firestoreService.updateTaskCompletion(
+                                      task.courseId,
+                                      task.id!,
+                                      value,
+                                    );
+                                  }
+                                },
+                                materialTapTargetSize: MaterialTapTargetSize.padded,
+                              ),
                             ),
                             Expanded(
                               child: Column(
@@ -667,12 +671,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 ],
                               ),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.calendar_today, size: 16),
-                              onPressed: () => _addSingleTaskToGoogleCalendar(task),
-                              tooltip: 'Add to Calendar',
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
+                            SizedBox(
+                              width: 40,
+                              child: IconButton(
+                                icon: const Icon(Icons.calendar_today, size: 16),
+                                onPressed: () => _addSingleTaskToGoogleCalendar(task),
+                                tooltip: 'Add to Calendar',
+                                padding: const EdgeInsets.all(8),
+                              ),
                             ),
                           ],
                         ),
