@@ -528,13 +528,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                             children: [
                               Expanded(
                                 child: _buildStatItem(
-                                  'Weeks',
-                                  '${widget.course.weeks}',
-                                  Icons.calendar_today,
-                                ),
-                              ),
-                              Expanded(
-                                child: _buildStatItem(
                                   'Total Tasks',
                                   '${widget.course.tasks}',
                                   Icons.assignment,
@@ -545,6 +538,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                                   'Current Tasks',
                                   '${tasks.where((t) => !t.isCompleted).length}',
                                   Icons.list,
+                                ),
+                              ),
+                              Expanded(
+                                child: _buildStatItem(
+                                  'Completed',
+                                  '${tasks.where((t) => t.isCompleted).length}',
+                                  Icons.check_circle,
                                 ),
                               ),
                             ],
