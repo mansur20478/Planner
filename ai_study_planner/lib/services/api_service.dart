@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,12 +12,23 @@ import '../models/task_model.dart';
 /// The backend processes syllabus content (either as text or uploaded files)
 /// and generates structured study tasks that are automatically saved to Firestore.
 ///
-/// Backend endpoint: http://10.0.2.2:3000 (Android emulator) or http://localhost:3000 (web/desktop)
+/// Backend endpoint automatically detects platform:
+/// - Android emulator: http://10.0.2.2:3000
+/// - iOS simulator/Web/Desktop (macOS/Windows/Linux): http://localhost:3000
 /// Required: Node.js backend must be running with OpenAI API key configured.
 class ApiService {
-  /// Backend URL for Android emulator (10.0.2.2 maps to host machine's localhost)
-  /// Change to 'http://localhost:3000' for web or desktop platforms
-  static const String baseUrl = 'http://10.0.2.2:3000';
+  /// Backend URL - automatically detects platform and uses correct localhost address
+  static String get baseUrl {
+    if (kIsWeb) {
+      return 'http://localhost:3000';
+    }
+    try {
+      if (Platform.isAndroid) {
+        return 'http://10.0.2.2:3000';
+      }
+    } catch (_) {}
+    return 'http://localhost:3000';
+  }
   /// Generates tasks from an uploaded file (PDF, DOCX, or TXT).
   ///
   /// The backend extracts text from the file, sends it to OpenAI for analysis,
