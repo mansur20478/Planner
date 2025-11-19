@@ -67,7 +67,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _buildCalendarHeader() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
       color: Colors.blue.shade50,
       child: Column(
         children: [
@@ -84,14 +84,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     );
                   });
                 },
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(Icons.chevron_left, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
               ),
               Text(
                 _getMonthYear(_selectedDate),
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -105,13 +105,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     );
                   });
                 },
-                icon: const Icon(Icons.chevron_right),
+                icon: const Icon(Icons.chevron_right, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 0),
           Row(
             children: [
               'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'
@@ -121,7 +121,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   day,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: 9,
                     color: Colors.grey.shade600,
                   ),
                 ),
@@ -135,13 +135,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _buildCalendarGrid() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 7,
-          childAspectRatio: 1.4,
+          childAspectRatio: 1.1,
           mainAxisSpacing: 0,
           crossAxisSpacing: 0,
         ),
@@ -151,19 +151,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
           if (day == null) {
             return const SizedBox();
           }
-          
           final date = DateTime(_selectedDate.year, _selectedDate.month, day);
           final isSelected = _isSameDay(date, _selectedDate);
           final isToday = _isSameDay(date, DateTime.now());
           final tasksForDay = _getTasksForDate(date);
-          
           return GestureDetector(
             onTap: () {
               setState(() {
                 _selectedDate = date;
               });
-              
-              // Show dialog if there are tasks for this date
               if (tasksForDay.isNotEmpty) {
                 _showTasksDialog(date, tasksForDay);
               }
@@ -175,9 +171,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     : isToday
                         ? Colors.blue.shade100
                         : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(4),
                 border: tasksForDay.isNotEmpty
-                    ? Border.all(color: Colors.orange, width: 1.5)
+                    ? Border.all(color: Colors.orange, width: 1)
                     : null,
               ),
               child: Center(
@@ -187,7 +183,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     Text(
                       day.toString(),
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 10,
                         color: isSelected
                             ? Colors.white
                             : isToday
@@ -200,9 +196,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                     if (tasksForDay.isNotEmpty)
                       Container(
-                        width: 4,
-                        height: 4,
-                        margin: const EdgeInsets.only(top: 2),
+                        width: 3,
+                        height: 3,
+                        margin: const EdgeInsets.only(top: 1),
                         decoration: BoxDecoration(
                           color: isSelected ? Colors.white : Colors.orange,
                           shape: BoxShape.circle,
@@ -230,7 +226,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
@@ -257,7 +252,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Flexible(
+          Expanded(
             child: tasksForSelectedDate.isEmpty
                 ? Center(
                     child: Column(
@@ -288,8 +283,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                   )
                 : ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
                     itemCount: tasksForSelectedDate.length,
                     itemBuilder: (context, index) {
                       final task = tasksForSelectedDate[index];
@@ -423,9 +416,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   bool _isSameDay(DateTime date1, DateTime date2) {
-    return date1.year == date2.year &&
-           date1.month == date2.month &&
-           date1.day == date2.day;
+    // Normalize both dates to local midnight for comparison
+    final d1 = DateTime(date1.year, date1.month, date1.day);
+    final d2 = DateTime(date2.year, date2.month, date2.day);
+    // Debug print for troubleshooting
+    // ignore: avoid_print
+    print('Comparing dueDate: $d1 with selected: $d2');
+    return d1 == d2;
   }
 
   List<TaskModel> _getTasksForDate(DateTime date) {

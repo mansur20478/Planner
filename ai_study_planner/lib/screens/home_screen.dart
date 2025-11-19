@@ -311,19 +311,32 @@ class HomeTab extends StatelessWidget {
               }
 
               final tasks = snapshot.data!;
-              final recentTasks = tasks.take(5).toList();
+              // Only completed tasks, sorted by most recent completion (createdAt descending)
+              final completedTasks = tasks
+                  .where((task) => task.isCompleted && task.createdAt != null)
+                  .toList();
+              completedTasks.sort((a, b) => b.createdAt!.compareTo(a.createdAt!));
+              // Remove duplicates by title (if any)
+              final seenTitles = <String>{};
+              final uniqueRecent = <dynamic>[];
+              for (final t in completedTasks) {
+                if (!seenTitles.contains(t.title)) {
+                  uniqueRecent.add(t);
+                  seenTitles.add(t.title);
+                }
+                if (uniqueRecent.length >= 5) break;
+              }
 
               return Column(
-                children: recentTasks.map((task) {
+                children: uniqueRecent.map((task) {
                   final timeAgo = task.createdAt != null
                       ? _getTimeAgo(task.createdAt!)
                       : 'Recently';
-                  
                   return _buildActivityItem(
-                    task.isCompleted ? 'Completed: ${task.title}' : 'Added: ${task.title}',
+                    'Completed: ${task.title}',
                     timeAgo,
-                    task.isCompleted ? Icons.check_circle : Icons.assignment,
-                    task.isCompleted ? Colors.green : Colors.blue,
+                    Icons.check_circle,
+                    Colors.green,
                   );
                 }).toList(),
               );

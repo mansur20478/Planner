@@ -18,8 +18,14 @@ class FirestoreService {
   final _db = FirebaseFirestore.instance;
 
   /// Gets the current authenticated user's ID.
-  /// Falls back to 'demo-user' if no user is authenticated (development only).
-  String get _userId => FirebaseAuth.instance.currentUser?.uid ?? 'demo-user';
+  /// Throws if no user is authenticated (prevents data loss after sign-in/out).
+  String get _userId {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw Exception('No authenticated user. Please sign in.');
+    }
+    return user.uid;
+  }
 
   /// Returns the courses collection reference for the current user.
   CollectionReference<Map<String, dynamic>> get _userCoursesCol =>
