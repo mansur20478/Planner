@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../services/notification_service.dart';
+import '../services/account_service.dart';
 import 'planner_screen.dart';
 import 'courses_screen.dart';
 import 'calendar_screen.dart';
@@ -22,6 +23,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+    final AccountService _accountService = AccountService();
   final AuthService _authService = AuthService();
   final FirestoreService _firestoreService = FirestoreService();
   final NotificationService _notificationService = NotificationService();
@@ -73,9 +75,44 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           PopupMenuButton(
             icon: const Icon(Icons.account_circle),
-            onSelected: (value) {
+            onSelected: (value) async {
               if (value == 'logout') {
-                _authService.signOut();
+                await _authService.signOut();
+              } else if (value == 'delete_account') {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Delete Account'),
+                    content: const Text('Are you sure you want to delete your account? This cannot be undone.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('No'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        style: TextButton.styleFrom(foregroundColor: Colors.red),
+                        child: const Text('Yes'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirm == true) {
+                  try {
+                    await _accountService.deleteAccountAndData();
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Account deleted.')),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Failed to delete account: $e')),
+                      );
+                    }
+                  }
+                }
               }
             },
             itemBuilder: (context) => [
@@ -86,6 +123,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icon(Icons.logout),
                     SizedBox(width: 8),
                     Text('Sign Out'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'delete_account',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_forever, color: Colors.red),
+                    SizedBox(width: 8),
+                    Text('Delete Account', style: TextStyle(color: Colors.red)),
                   ],
                 ),
               ),
