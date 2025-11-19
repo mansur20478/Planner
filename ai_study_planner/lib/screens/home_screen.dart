@@ -44,15 +44,15 @@ class _HomeScreenState extends State<HomeScreen> {
   
   final List<Widget> _screens = [
     const HomeTab(),
-    const PlannerScreen(),
     const CoursesScreen(),
+    const PlannerScreen(),
     const CalendarScreen(),
   ];
 
   final List<String> _titles = [
     'Dashboard',
-    'Planner',
     'Courses',
+    'Planner',
     'Calendar',
   ];
 
@@ -105,12 +105,12 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Dashboard',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.assignment),
-            label: 'Planner',
-          ),
-          BottomNavigationBarItem(
             icon: Icon(Icons.school),
             label: 'Courses',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.assignment),
+            label: 'Planner',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.calendar_today),
@@ -214,7 +214,7 @@ class HomeTab extends StatelessWidget {
                   
                   final completedTasks = tasks.where((task) => task.isCompleted).length;
                   final activeCourses = courses.length;
-                  final totalHours = tasks.fold<int>(0, (sum, task) => sum + task.estimatedHours);
+                  final totalHours = tasks.fold<num>(0, (sum, task) => sum + task.estimatedHours).round();
 
                   return Column(
                     children: [

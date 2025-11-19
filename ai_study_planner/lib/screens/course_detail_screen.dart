@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/course_model.dart';
@@ -549,21 +550,21 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                                       'Current Tasks',
                                       '${tasks.where((t) => !t.isCompleted).length}',
                                       Icons.list,
-                                ),
-                              ),
-                              Expanded(
-                                child: _buildStatItem(
-                                  'Completed',
-                                  '${tasks.where((t) => t.isCompleted).length}',
-                                  Icons.check_circle,
-                                ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _buildStatItem(
+                                      'Completed',
+                                      '${tasks.where((t) => t.isCompleted).length}',
+                                      Icons.check_circle,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
                   
                   const SizedBox(height: 24),
                   
@@ -810,11 +811,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   ),
                 ],
               ),
-            );
-        },
-      ),
-    );
-  }
+            );  // Closing Padding widget
+          },
+        );  // Closing inner StreamBuilder
+      },
+      ),  // Closing outer StreamBuilder (Scaffold body)
+    );  // Closing Scaffold
+  }  // Closing build method
 
   Widget _buildStatItem(String label, String value, IconData icon) {
     return Column(
@@ -944,27 +947,28 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                Tooltip(
-                  message: 'Course week (${task.week} of ${widget.course.weeks} total weeks)',
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.calendar_today,
-                        size: 16,
-                        color: Colors.grey[500],
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        task.week,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
+                if (task.dueDate != null)
+                  Tooltip(
+                    message: 'Due date',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.calendar_today,
+                          size: 16,
+                          color: Colors.grey[500],
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          DateFormat('MM/dd/yyyy').format(task.dueDate!),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ],
