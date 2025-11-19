@@ -50,13 +50,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
           _allTasks = snapshot.data ?? [];
           
-          return Column(
-            children: [
-              _buildCalendarHeader(),
-              _buildCalendarGrid(),
-              const Divider(height: 1, thickness: 2),
-              _buildSelectedDateTasks(),
-            ],
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                _buildCalendarHeader(),
+                _buildCalendarGrid(),
+                const Divider(height: 1, thickness: 2),
+                _buildSelectedDateTasks(),
+              ],
+            ),
           );
         },
       ),
@@ -219,78 +221,83 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget _buildSelectedDateTasks() {
     final tasksForSelectedDate = _getTasksForDate(_selectedDate);
     
-    return Expanded(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Tasks for ${_formatDate(_selectedDate)}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      constraints: BoxConstraints(
+        minHeight: 200,
+        maxHeight: MediaQuery.of(context).size.height * 0.4,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Tasks for ${_formatDate(_selectedDate)}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Spacer(),
+              if (tasksForSelectedDate.isNotEmpty)
+                ElevatedButton.icon(
+                  onPressed: () => _addTasksToGoogleCalendar(tasksForSelectedDate),
+                  icon: const Icon(Icons.calendar_today, size: 16),
+                  label: const Text('Add to Calendar'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    textStyle: const TextStyle(fontSize: 12),
                   ),
                 ),
-                const Spacer(),
-                if (tasksForSelectedDate.isNotEmpty)
-                  ElevatedButton.icon(
-                    onPressed: () => _addTasksToGoogleCalendar(tasksForSelectedDate),
-                    icon: const Icon(Icons.calendar_today, size: 16),
-                    label: const Text('Add to Calendar'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      textStyle: const TextStyle(fontSize: 12),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Flexible(
+            child: tasksForSelectedDate.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.event_available,
+                          size: 64,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No tasks for this date',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Tasks with due dates will appear here',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey.shade500,
+                          ),
+                        ),
+                      ],
                     ),
+                  )
+                : ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: tasksForSelectedDate.length,
+                    itemBuilder: (context, index) {
+                      final task = tasksForSelectedDate[index];
+                      return _buildTaskCard(task);
+                    },
                   ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: tasksForSelectedDate.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.event_available,
-                            size: 64,
-                            color: Colors.grey.shade400,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'No tasks for this date',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Tasks with due dates will appear here',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey.shade500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: tasksForSelectedDate.length,
-                      itemBuilder: (context, index) {
-                        final task = tasksForSelectedDate[index];
-                        return _buildTaskCard(task);
-                      },
-                    ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -123,13 +123,14 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 /// Dashboard tab showing overview statistics and recent activity.
-/// Displays real user information and hardcoded demo stats.
+/// Displays real-time data from Firestore.
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
 
   @override
   Widget build(BuildContext context) {
     final authService = AuthService();
+    final firestoreService = FirestoreService();
     
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
@@ -158,9 +159,12 @@ class HomeTab extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Welcome back!',
-                      style: TextStyle(
+                    Text(
+                      user?.metadata.creationTime != null &&
+                      DateTime.now().difference(user!.metadata.creationTime!).inMinutes < 5
+                          ? 'Welcome!'
+                          : 'Welcome back!',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -190,56 +194,83 @@ class HomeTab extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          // Quick stats
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  'Tasks Today',
-                  '5',
-                  Icons.assignment_turned_in,
-                  Colors.green,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildStatCard(
-                  'Completed',
-                  '3',
-                  Icons.check_circle,
-                  Colors.blue,
-                ),
-              ),
-            ],
-          ),
+          // Quick stats - Real data from Firestore
+          StreamBuilder<List<dynamic>>(
+            stream: firestoreService.watchAllTasks(),
+            builder: (context, taskSnapshot) {
+              return StreamBuilder(
+                stream: firestoreService.watchCourses(),
+                builder: (context, courseSnapshot) {
+                  final tasks = taskSnapshot.data ?? [];
+                  final courses = courseSnapshot.data ?? [];
+                  
+                  final today = DateTime.now();
+                  final tasksToday = tasks.where((task) {
+                    if (task.dueDate == null) return false;
+                    return task.dueDate!.year == today.year &&
+                           task.dueDate!.month == today.month &&
+                           task.dueDate!.day == today.day;
+                  }).length;
+                  
+                  final completedTasks = tasks.where((task) => task.isCompleted).length;
+                  final activeCourses = courses.length;
+                  final totalHours = tasks.fold<int>(0, (sum, task) => sum + task.estimatedHours);
 
-          const SizedBox(height: 12),
-
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  'Active Courses',
-                  '4',
-                  Icons.school,
-                  Colors.orange,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildStatCard(
-                  'Study Hours',
-                  '25',
-                  Icons.schedule,
-                  Colors.purple,
-                ),
-              ),
-            ],
+                  return Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildStatCard(
+                              'Tasks Today',
+                              tasksToday.toString(),
+                              Icons.assignment_turned_in,
+                              Colors.green,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildStatCard(
+                              'Completed',
+                              completedTasks.toString(),
+                              Icons.check_circle,
+                              Colors.blue,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildStatCard(
+                              'Active Courses',
+                              activeCourses.toString(),
+                              Icons.school,
+                              Colors.orange,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildStatCard(
+                              'Study Hours',
+                              totalHours.toString(),
+                              Icons.schedule,
+                              Colors.purple,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
           ),
 
           const SizedBox(height: 24),
 
-          // Recent activity
+          // Recent activity - Only show if there are actual tasks
           const Text(
             'Recent Activity',
             style: TextStyle(
@@ -249,27 +280,73 @@ class HomeTab extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          _buildActivityItem(
-            'Completed: Review Chapter 5 - Data Structures',
-            '2 hours ago',
-            Icons.check_circle,
-            Colors.green,
-          ),
-          _buildActivityItem(
-            'Started: Prepare for Calculus midterm',
-            '4 hours ago',
-            Icons.play_circle_filled,
-            Colors.blue,
-          ),
-          _buildActivityItem(
-            'Uploaded: Physics Assignment 3 syllabus',
-            '1 day ago',
-            Icons.upload_file,
-            Colors.orange,
+          StreamBuilder<List<dynamic>>(
+            stream: firestoreService.watchAllTasks(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                return Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Icon(Icons.inbox_outlined, size: 48, color: Colors.grey.shade400),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No activity yet',
+                          style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Generate tasks to get started!',
+                          style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              final tasks = snapshot.data!;
+              final recentTasks = tasks.take(5).toList();
+
+              return Column(
+                children: recentTasks.map((task) {
+                  final timeAgo = task.createdAt != null
+                      ? _getTimeAgo(task.createdAt!)
+                      : 'Recently';
+                  
+                  return _buildActivityItem(
+                    task.isCompleted ? 'Completed: ${task.title}' : 'Added: ${task.title}',
+                    timeAgo,
+                    task.isCompleted ? Icons.check_circle : Icons.assignment,
+                    task.isCompleted ? Colors.green : Colors.blue,
+                  );
+                }).toList(),
+              );
+            },
           ),
         ],
       ),
     );
+  }
+
+  String _getTimeAgo(DateTime dateTime) {
+    final now = DateTime.now();
+    final difference = now.difference(dateTime);
+
+    if (difference.inDays > 0) {
+      return '${difference.inDays} ${difference.inDays == 1 ? 'day' : 'days'} ago';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours} ${difference.inHours == 1 ? 'hour' : 'hours'} ago';
+    } else if (difference.inMinutes > 0) {
+      return '${difference.inMinutes} ${difference.inMinutes == 1 ? 'minute' : 'minutes'} ago';
+    } else {
+      return 'Just now';
+    }
   }
 
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {

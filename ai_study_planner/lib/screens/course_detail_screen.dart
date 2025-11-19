@@ -383,7 +383,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final progressPercent = (widget.course.progressPercent * 100).round();
     final color = _getCourseColor(widget.course.id ?? 'default');
 
     return Scaffold(
@@ -443,101 +442,113 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           ),
         ],
       ),
-      body: StreamBuilder<List<TaskModel>>(
-        stream: _firestoreService.watchTasksForCourse(widget.course.id ?? 'default'),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+      body: StreamBuilder<CourseModel?>(
+        stream: _firestoreService.watchCourses().map((courses) {
+          try {
+            return courses.firstWhere((c) => c.id == widget.course.id);
+          } catch (e) {
+            return null;
           }
+        }),
+        builder: (context, courseSnapshot) {
+          final currentCourse = courseSnapshot.data ?? widget.course;
+          final progressPercent = (currentCourse.progressPercent * 100).round();
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Text('Error loading tasks: ${snapshot.error}'),
-            );
-          }
+          return StreamBuilder<List<TaskModel>>(
+            stream: _firestoreService.watchTasksForCourse(widget.course.id ?? 'default'),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-          final tasks = snapshot.data ?? [];
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text('Error loading tasks: ${snapshot.error}'),
+                );
+              }
 
-          return Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Course info card
-                  Card(
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              final tasks = snapshot.data ?? [];
+
+              return Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Course info card
+                      Card(
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  widget.course.name,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      widget.course.name,
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: color.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: color.withOpacity(0.3)),
-                                ),
-                                child: Text(
-                                  '$progressPercent%',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: color,
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: color.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: color.withOpacity(0.3)),
+                                    ),
+                                    child: Text(
+                                      '$progressPercent%',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: color,
+                                      ),
+                                    ),
                                   ),
+                                ],
+                              ),
+                              
+                              const SizedBox(height: 16),
+                              
+                              // Progress Bar
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: currentCourse.progressPercent,
+                                  backgroundColor: Colors.grey[200],
+                                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                                  minHeight: 8,
                                 ),
                               ),
-                            ],
-                          ),
-                          
-                          const SizedBox(height: 16),
-                          
-                          // Progress Bar
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: widget.course.progressPercent,
-                              backgroundColor: Colors.grey[200],
-                              valueColor: AlwaysStoppedAnimation<Color>(color),
-                              minHeight: 8,
-                            ),
-                          ),
-                          
-                          const SizedBox(height: 16),
-                          
-                          // Course stats
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildStatItem(
-                                  'Total Tasks',
-                                  '${widget.course.tasks}',
-                                  Icons.assignment,
-                                ),
-                              ),
-                              Expanded(
-                                child: _buildStatItem(
-                                  'Current Tasks',
-                                  '${tasks.where((t) => !t.isCompleted).length}',
-                                  Icons.list,
+                              
+                              const SizedBox(height: 16),
+                              
+                              // Course stats
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildStatItem(
+                                      'Total Tasks',
+                                      '${currentCourse.tasks}',
+                                      Icons.assignment,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _buildStatItem(
+                                      'Current Tasks',
+                                      '${tasks.where((t) => !t.isCompleted).length}',
+                                      Icons.list,
                                 ),
                               ),
                               Expanded(
