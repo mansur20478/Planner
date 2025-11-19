@@ -1,6 +1,6 @@
 /**
  * AI Study Planner Backend API
- * 
+ 
  * Express server that integrates OpenAI GPT-4o-mini for intelligent task generation
  * from course syllabi. Supports both text input and file uploads (PDF, DOCX, TXT).
  * 
