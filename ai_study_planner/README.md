@@ -1,12 +1,12 @@
 # AI Study Planner
 
-A mobile app that helps students turn their syllabi into actionable study plans using AI. Upload your syllabus, get organized tasks, and track your progress.
+A mobile app that helps students turn their syllabus into actionable study plans using AI. Upload your syllabus, get organized tasks, and track your progress.
 
 ## Features
 
 - **Simple Login**: Sign in with Google
 - **Course Management**: Add courses and track your progress
-- **AI Planning**: Upload syllabi and let AI create your study schedule
+- **AI Planning**: Upload Syllabus and let AI create your study schedule
 - **Calendar Sync**: Export tasks to Google Calendar
 - **Progress Tracking**: See how much you've accomplished
 
@@ -41,8 +41,8 @@ flutter run
 
 ```
 lib/
-├── main.dart                 # App entry
-├── screens/                  # All screens
+├── main.dart                # App entry
+├── screens/                 # All screens
 │   ├── login_screen.dart    # Google sign in
 │   ├── home_screen.dart     # Dashboard
 │   ├── courses_screen.dart  # Course management
@@ -54,17 +54,7 @@ lib/
     └── auth_state.dart      # Auth management
 ```
 
-## Current Status
 
-What's working:
-- ✅ Google authentication
-- ✅ All main screens
-- ✅ Course management
-- ✅ Task sorting and filtering
-- ✅ Calendar integration
-- ✅ Real-time updates
-- ✅ Firebase backend
-- ✅ AI task generation
 
 ## Tech Used
 
