@@ -13,6 +13,25 @@ import '../models/task_model.dart';
 /// Special course IDs:
 /// - 'planner-global': Used for general planner tasks not tied to a specific course
 class FirestoreService {
+      /// Adds a new task to a course and updates the course's task count and progress.
+      Future<void> addTask(String courseId, Map<String, dynamic> data) async {
+        try {
+          data['createdAt'] = FieldValue.serverTimestamp();
+          final taskRef = await _courseTasksCol(courseId).add(data);
+          // Update the course's task count and progress
+          final tasksSnapshot = await _courseTasksCol(courseId).get();
+          final totalTasks = tasksSnapshot.docs.length;
+          final completedTasks = tasksSnapshot.docs.where((doc) => doc.data()['isCompleted'] == true).length;
+          final progress = totalTasks > 0 ? completedTasks / totalTasks : 0.0;
+          await _userCoursesCol.doc(courseId).update({
+            'tasks': totalTasks,
+            'progressPercent': progress,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        } catch (e) {
+          throw Exception('Failed to add task: ${e.toString()}');
+        }
+      }
     /// Updates an existing task's fields in Firestore.
     Future<void> updateTask(String courseId, String taskId, Map<String, dynamic> updates) async {
       try {

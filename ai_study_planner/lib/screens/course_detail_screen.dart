@@ -35,10 +35,47 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         }
 
         Widget _buildTaskCard(TaskModel task) {
+          String formattedDate = task.dueDate != null
+              ? '${task.dueDate!.toLocal()}'.split(' ')[0]
+              : 'No deadline';
+          Color priorityColor;
+          String priorityLabel;
+          switch (task.priority) {
+            case 'high':
+              priorityColor = Colors.red;
+              priorityLabel = 'High';
+              break;
+            case 'medium':
+              priorityColor = Colors.orange;
+              priorityLabel = 'Medium';
+              break;
+            case 'low':
+            default:
+              priorityColor = Colors.green;
+              priorityLabel = 'Low';
+              break;
+          }
           return Card(
             child: ListTile(
               title: Text(task.title),
-              subtitle: Text(task.description ?? ''),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (task.description != null && task.description!.isNotEmpty)
+                    Text(task.description!),
+                  Row(
+                    children: [
+                      Icon(Icons.calendar_today, size: 16, color: Colors.grey[600]),
+                      const SizedBox(width: 4),
+                      Text(formattedDate, style: const TextStyle(fontSize: 13)),
+                      const SizedBox(width: 16),
+                      Icon(Icons.flag, size: 16, color: priorityColor),
+                      const SizedBox(width: 4),
+                      Text(priorityLabel, style: TextStyle(fontSize: 13, color: priorityColor, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ],
+              ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -46,6 +83,44 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     icon: const Icon(Icons.edit, color: Colors.blue),
                     tooltip: 'Edit Task',
                     onPressed: () => _showEditTaskDialog(task),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    tooltip: 'Delete Task',
+                    onPressed: () async {
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Delete Task'),
+                          content: Text('Delete "${task.title}"?'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(false),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(true),
+                              style: TextButton.styleFrom(foregroundColor: Colors.red),
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirm == true) {
+                        await _firestoreService.deleteTask(
+                          widget.course.id ?? 'default',
+                          task.id!,
+                        );
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Deleted "${task.title}"'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        }
+                      }
+                    },
                   ),
                   Checkbox(
                     value: task.isCompleted,
@@ -582,7 +657,92 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     }
 
     Future<void> _showAddTaskDialog() async {
-      // ...existing code for add task dialog (see previous working version)...
+      final titleController = TextEditingController();
+      final descController = TextEditingController();
+      String priority = 'medium';
+      DateTime? dueDate;
+      await showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Add Task'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(labelText: 'Title'),
+                  ),
+                  TextField(
+                    controller: descController,
+                    decoration: const InputDecoration(labelText: 'Description'),
+                  ),
+                  DropdownButtonFormField<String>(
+                    value: priority,
+                    items: const [
+                      DropdownMenuItem(value: 'high', child: Text('High')),
+                      DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                      DropdownMenuItem(value: 'low', child: Text('Low')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) priority = val;
+                    },
+                    decoration: const InputDecoration(labelText: 'Priority'),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Text('Due Date:'),
+                      const SizedBox(width: 8),
+                      Text(dueDate != null ? '${dueDate?.toLocal()}'.split(' ')[0] : 'None'),
+                      IconButton(
+                        icon: const Icon(Icons.calendar_today),
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: dueDate ?? DateTime.now(),
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2100),
+                          );
+                          if (picked != null) {
+                            setState(() {
+                              dueDate = picked;
+                            });
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  if (titleController.text.trim().isEmpty) return;
+                  await _firestoreService.addTask(
+                    widget.course.id ?? 'default',
+                    {
+                      'title': titleController.text.trim(),
+                      'description': descController.text.trim(),
+                      'priority': priority,
+                      'dueDate': dueDate,
+                      'isCompleted': false,
+                    },
+                  );
+                  if (mounted) Navigator.of(context).pop();
+                },
+                child: const Text('Add'),
+              ),
+            ],
+          );
+        },
+      );
     }
 
     Future<void> _showDeleteCourseDialog() async {
