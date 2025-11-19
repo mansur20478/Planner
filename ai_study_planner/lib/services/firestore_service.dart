@@ -1,7 +1,9 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/course_model.dart';
 import '../models/task_model.dart';
+
 
 /// Service for managing user-scoped Firestore data operations.
 ///
@@ -11,6 +13,14 @@ import '../models/task_model.dart';
 /// Special course IDs:
 /// - 'planner-global': Used for general planner tasks not tied to a specific course
 class FirestoreService {
+    /// Updates an existing task's fields in Firestore.
+    Future<void> updateTask(String courseId, String taskId, Map<String, dynamic> updates) async {
+      try {
+        await _courseTasksCol(courseId).doc(taskId).update(updates);
+      } catch (e) {
+        throw Exception('Failed to update task: ${e.toString()}');
+      }
+    }
   static final FirestoreService _instance = FirestoreService._internal();
   factory FirestoreService() => _instance;
   FirestoreService._internal();

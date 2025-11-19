@@ -213,8 +213,15 @@ class HomeTab extends StatelessWidget {
                   }).length;
                   
                   final completedTasks = tasks.where((task) => task.isCompleted).length;
-                  final activeCourses = courses.length;
-                  final totalHours = tasks.fold<num>(0, (sum, task) => sum + task.estimatedHours).round();
+                  // Only count courses with at least one incomplete task
+                  final activeCourses = courses.where((course) {
+                    final courseTasks = tasks.where((t) => t.courseId == course.id).toList();
+                    return courseTasks.any((t) => !t.isCompleted);
+                  }).length;
+                  // Only sum estimatedMinutes for incomplete tasks
+                  final incompleteTasks = tasks.where((t) => !t.isCompleted);
+                  final totalMinutes = incompleteTasks.fold<int>(0, (sum, task) => (sum + task.estimatedMinutes).toInt());
+                  final totalHours = (totalMinutes / 60).toStringAsFixed(1);
 
                   return Column(
                     children: [
@@ -254,7 +261,7 @@ class HomeTab extends StatelessWidget {
                           Expanded(
                             child: _buildStatCard(
                               'Study Hours',
-                              totalHours.toString(),
+                              totalHours,
                               Icons.schedule,
                               Colors.purple,
                             ),
