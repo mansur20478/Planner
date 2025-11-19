@@ -13,7 +13,6 @@ A smart study planner that turns your course syllabi into organized, actionable 
 
 ## How It Works
 
-```
 Your Phone/Tablet          Cloud Services
     │                            │
     ├──► Firebase ────────────┐  │

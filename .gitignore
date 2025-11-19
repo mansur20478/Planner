@@ -1,4 +1,4 @@
-# Firebase configuration files
+# Firebase configuration files 
 ai_study_planner/android/app/google-services.json
 backend/ai-planner-app-gcp-*.json
 backend/firebase-service-account.json
