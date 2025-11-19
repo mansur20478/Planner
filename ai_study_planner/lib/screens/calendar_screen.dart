@@ -27,16 +27,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
       body: StreamBuilder<List<TaskModel>>(
         stream: _firestoreService.watchAllTasks(),
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting || !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-
           if (snapshot.hasError) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
+                  Icon(Icons.error_outline, size: 64, color: Colors.red),
                   const SizedBox(height: 16),
                   Text(
                     'Error loading tasks: ${snapshot.error}',
@@ -47,9 +46,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
             );
           }
-
-          _allTasks = snapshot.data ?? [];
-          
+          _allTasks = snapshot.data!;
           return SingleChildScrollView(
             child: Column(
               children: [

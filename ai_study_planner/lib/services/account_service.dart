@@ -23,14 +23,17 @@ class AccountService {
       await course.reference.delete();
     }
     await userDoc.delete();
+
     // Try to delete authentication account with explicit Google re-auth
     try {
       try {
         await user.delete();
       } catch (e) {
         if (e is FirebaseAuthException && e.code == 'requires-recent-login') {
-          // Explicitly re-authenticate with Google
-          final googleUser = await GoogleSignIn().signIn();
+          // Force a fresh Google sign-in (not cached)
+          final googleSignIn = GoogleSignIn();
+          await googleSignIn.signOut();
+          final googleUser = await googleSignIn.signIn();
           if (googleUser == null) throw Exception('Google re-authentication cancelled.');
           final googleAuth = await googleUser.authentication;
           final credential = GoogleAuthProvider.credential(
@@ -43,6 +46,13 @@ class AccountService {
           if (onError != null) onError(e.toString());
           throw Exception('Failed to delete account: $e');
         }
+      }
+      // After deletion, sign out from Firebase and Google
+      await _auth.signOut();
+      await GoogleSignIn().signOut();
+      // Double-check: user should be null
+      if (_auth.currentUser != null) {
+        throw Exception('Account deletion failed: user still exists.');
       }
     } catch (e) {
       if (onError != null) onError(e.toString());

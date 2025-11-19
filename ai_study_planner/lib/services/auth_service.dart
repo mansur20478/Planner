@@ -27,12 +27,17 @@ class AuthService {
   /// Returns [UserCredential] on successful authentication.
   Future<UserCredential> signInWithGoogle() async {
     try {
+      // Always sign out first to force a fresh Google sign-in (prevents token errors after account deletion)
+      await _googleSignIn.signOut();
       final googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
         throw Exception("Sign-in was cancelled by user");
       }
 
       final googleAuth = await googleUser.authentication;
+      if (googleAuth.accessToken == null && googleAuth.idToken == null) {
+        throw Exception("Google Sign-In failed: No access token or ID token returned. Please try again.");
+      }
       final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
@@ -40,7 +45,7 @@ class AuthService {
 
       return await _auth.signInWithCredential(credential);
     } catch (e) {
-      throw Exception("Google Sign-In failed: ${e.toString()}");
+      throw Exception("Google Sign-In failed: \\${e.toString()}");
     }
   }
 
