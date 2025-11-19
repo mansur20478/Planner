@@ -98,18 +98,52 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
                 if (confirm == true) {
-                  try {
-                    await _accountService.deleteAccountAndData();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Account deleted.')),
+                  bool deleted = false;
+                  while (!deleted) {
+                    try {
+                      await _accountService.deleteAccountAndData(
+                        onError: (msg) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed to delete account: $msg')),
+                            );
+                          }
+                        },
+                        onRequiresRecentLogin: () async {
+                          // Prompt user to re-authenticate with Google
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please sign in again to delete your account.')),
+                            );
+                          }
+                          try {
+                            await _authService.signInWithGoogle();
+                          } catch (e) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Re-authentication failed: $e')),
+                              );
+                            }
+                          }
+                        },
                       );
-                    }
-                  } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Failed to delete account: $e')),
-                      );
+                      deleted = true;
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Account deleted.')),
+                        );
+                      }
+                    } catch (e) {
+                      if (e.toString().contains('requires-recent-login')) {
+                        // Loop will retry after re-authentication
+                        continue;
+                      }
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Failed to delete account: $e')),
+                        );
+                      }
+                      break;
                     }
                   }
                 }
