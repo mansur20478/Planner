@@ -28,7 +28,7 @@ Your Phone/Tablet          Cloud Services
 
  What's Stored Where
 
-All your data lives in Firebase Firestore:
+All our data lives in Firebase Firestore:
 
 ```
 users/
