@@ -66,7 +66,7 @@ Backend (Node.js)
 - Android Studio or VS Code
 
  Backend Setup
-
+```
 1. Go to the backend folder:
   ```bash
    cd ai_study_planner
