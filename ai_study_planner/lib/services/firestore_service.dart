@@ -1,3 +1,24 @@
+  /// Returns all tasks for a given course as a list of TaskModel.
+  Future<List<TaskModel>> getTasksForCourse(String courseId) async {
+    try {
+      final snapshot = await _courseTasksCol(courseId).get();
+      return snapshot.docs.map((doc) => TaskModel.fromFirestore(doc)).toList();
+    } catch (e) {
+      throw Exception('Failed to get tasks: e');
+    }
+  }
+
+  /// Renames a course by updating its name field.
+  Future<void> renameCourse(String courseId, String newName) async {
+    try {
+      await _userCoursesCol.doc(courseId).update({
+        'name': newName,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Failed to rename course: e');
+    }
+  }
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';

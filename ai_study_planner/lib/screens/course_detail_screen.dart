@@ -761,11 +761,108 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     }
 
     Future<void> _showDeleteCourseDialog() async {
-      // ...existing code for delete course dialog (see previous working version)...
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Delete Course'),
+          content: const Text('Are you sure you want to delete this course and all its tasks? This cannot be undone.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (confirm == true) {
+        try {
+          await _firestoreService.deleteCourse(widget.course.id!);
+          if (mounted) Navigator.of(context).pop(); // Go back after deletion
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Failed to delete course: $e'), backgroundColor: Colors.red),
+            );
+          }
+        }
+      }
     }
 
     Future<void> _showDeleteAllTasksDialog() async {
-      // ...existing code for delete all tasks dialog (see previous working version)...
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Delete All Tasks'),
+          content: const Text('Are you sure you want to delete all tasks in this course? This cannot be undone.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Delete All'),
+            ),
+          ],
+        ),
+      );
+      if (confirm == true) {
+        try {
+          final tasks = await _firestoreService.getTasksForCourse(widget.course.id!);
+          for (final task in tasks) {
+            await _firestoreService.deleteTask(widget.course.id!, task.id!);
+          }
+          if (mounted) setState(() {});
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Failed to delete all tasks: $e'), backgroundColor: Colors.red),
+            );
+          }
+        }
+      }
+    }
+
+    Future<void> _showRenameCourseDialog() async {
+      final controller = TextEditingController(text: widget.course.name);
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Rename Course'),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(labelText: 'New course name'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Rename'),
+            ),
+          ],
+        ),
+      );
+      if (confirm == true && controller.text.trim().isNotEmpty) {
+        try {
+          await _firestoreService.renameCourse(widget.course.id!, controller.text.trim());
+          if (mounted) setState(() {});
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Failed to rename course: $e'), backgroundColor: Colors.red),
+            );
+          }
+        }
+      }
     }
   // ...existing code for all methods, build, dialogs, and widgets...
 }
