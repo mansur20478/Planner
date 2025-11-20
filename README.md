@@ -51,7 +51,7 @@ users/
 - Firebase (authentication, database)
 - Material Design 3
 
-**Backend (Node.js)**
+Backend (Node.js)
 - Express server (file uploads, AI requests)
 - OpenAI GPT-4o-mini (task generation)
 - Supports PDF, Word, and plain text
@@ -67,30 +67,30 @@ users/
 
 ### Backend Setup
 
-1. **Go to the backend folder**:
+1. Go to the backend folder:
    ```bash
    cd backend
    ```
 
-2. **Install packages**:
+2. Install packages:
    ```bash
    npm install
    ```
 
-3. **Set up your environment**:
+3. Set up your environment:
    Create a `.env` file in the backend folder:
    ```env
    OPENAI_API_KEY=your_key_here
    PORT=3000
    ```
 
-4. **Add Firebase credentials**:
+4. Add Firebase credentials:
    - Head to Firebase Console → Project Settings → Service Accounts
    - Click "Generate new private key"
    - Save the file as `firebase-service-account.json` in the backend folder
-   - **Important**: Don't commit this file to git!
+   - Important: Don't commit this file to git!
 
-5. **Start the server**:
+5. Start the server:
    ```bash
    npm start
    ```
@@ -99,21 +99,21 @@ users/
 
 ### Flutter App Setup
 
-1. **Go to the app folder**:
+1. Go to the app folder:
    ```bash
    cd ai_study_planner
    ```
 
-2. **Install dependencies**:
+2. Install dependencies:
    ```bash
    flutter pub get
    ```
 
-3. **Add Firebase config files**:
+3. Add Firebase config files:
    - For Android: Add `google-services.json` to `android/app/`
    - For iOS: Add `GoogleService-Info.plist` to `ios/Runner/`
 
-4. **Run the app**:
+4. Run the app:
    ```bash
    flutter run
    ```
@@ -130,7 +130,7 @@ users/
 
 ## Troubleshooting
 
-**Backend won't start?**
+Backend won't start?
 - Check that your `.env` file has the OpenAI API key
 - Make sure `firebase-service-account.json` is in the right place
 - Try a different port if 3000 is taken
