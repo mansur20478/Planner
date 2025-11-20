@@ -47,14 +47,14 @@ users/
 ## Tech Stack
 
 **Mobile App (Flutter)**
-- Flutter 3.38.1 for iOS and Android
-- Firebase for authentication and database
-- Material Design 3 for a clean, modern interface
+- Flutter 3.38.1 (iOS, Android, Web)
+- Firebase (authentication, database)
+- Material Design 3
 
 **Backend (Node.js)**
-- Express server handling file uploads and AI requests
-- OpenAI GPT-4o-mini for intelligent task generation
-- Supports PDF, Word docs, and plain text
+- Express server (file uploads, AI requests)
+- OpenAI GPT-4o-mini (task generation)
+- Supports PDF, Word, and plain text
 
 ## Getting Started
 
