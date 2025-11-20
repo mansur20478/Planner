@@ -671,82 +671,90 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       await showDialog(
         context: context,
         builder: (context) {
-          return AlertDialog(
-            title: const Text('Add Task'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleController,
-                    decoration: const InputDecoration(labelText: 'Title'),
+          return StatefulBuilder(
+            builder: (context, setState) {
+              return AlertDialog(
+                title: const Text('Add Task'),
+                content: SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(context).viewInsets.bottom,
                   ),
-                  TextField(
-                    controller: descController,
-                    decoration: const InputDecoration(labelText: 'Description'),
-                  ),
-                  DropdownButtonFormField<String>(
-                    value: priority,
-                    items: const [
-                      DropdownMenuItem(value: 'high', child: Text('High')),
-                      DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                      DropdownMenuItem(value: 'low', child: Text('Low')),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) priority = val;
-                    },
-                    decoration: const InputDecoration(labelText: 'Priority'),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('Due Date:'),
-                      const SizedBox(width: 8),
-                      Text(dueDate != null ? '${dueDate?.toLocal()}'.split(' ')[0] : 'None'),
-                      IconButton(
-                        icon: const Icon(Icons.calendar_today),
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: dueDate ?? DateTime.now(),
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime(2100),
-                          );
-                          if (picked != null) {
-                            setState(() {
-                              dueDate = picked;
-                            });
-                          }
+                      TextField(
+                        controller: titleController,
+                        decoration: const InputDecoration(labelText: 'Title'),
+                      ),
+                      TextField(
+                        controller: descController,
+                        decoration: const InputDecoration(labelText: 'Description'),
+                      ),
+                      DropdownButtonFormField<String>(
+                        value: priority,
+                        items: const [
+                          DropdownMenuItem(value: 'high', child: Text('High')),
+                          DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                          DropdownMenuItem(value: 'low', child: Text('Low')),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) setState(() => priority = val);
                         },
+                        decoration: const InputDecoration(labelText: 'Priority'),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const Text('Due Date:'),
+                          const SizedBox(width: 8),
+                          Text(dueDate != null ? '${dueDate!.toLocal()}'.split(' ')[0] : 'None'),
+                          IconButton(
+                            icon: const Icon(Icons.calendar_today),
+                            onPressed: () async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate: dueDate ?? DateTime.now(),
+                                firstDate: DateTime(2000),
+                                lastDate: DateTime(2100),
+                              );
+                              if (picked != null) {
+                                setState(() {
+                                  dueDate = picked;
+                                });
+                              }
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (titleController.text.trim().isEmpty) return;
-                  await _firestoreService.addTask(
-                    widget.course.id ?? 'default',
-                    {
-                      'title': titleController.text.trim(),
-                      'description': descController.text.trim(),
-                      'priority': priority,
-                      'dueDate': dueDate,
-                      'isCompleted': false,
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () async {
+                      if (titleController.text.trim().isEmpty) return;
+                      await _firestoreService.addTask(
+                        widget.course.id ?? 'default',
+                        {
+                          'title': titleController.text.trim(),
+                          'description': descController.text.trim(),
+                          'priority': priority,
+                          'dueDate': dueDate,
+                          'isCompleted': false,
+                        },
+                      );
+                      if (mounted) setState(() {}); // Refresh UI immediately
+                      if (mounted) Navigator.of(context).pop();
                     },
-                  );
-                  if (mounted) Navigator.of(context).pop();
-                },
-                child: const Text('Add'),
-              ),
-            ],
+                    child: const Text('Add'),
+                  ),
+                ],
+              );
+            },
           );
         },
       );
