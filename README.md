@@ -4,12 +4,12 @@ A smart study planner that turns your course syllabi into organized, actionable 
 
 ## Features
 
-- **AI Task Generation**: Drop in your syllabus (PDF, Word, or just paste the text) and get a structured study plan in seconds
-- **Google Sign-In**: Quick and secure login with your Google account
-- **Live Sync**: Your tasks update instantly across all your devices thanks to Firebase
-- **Course Organization**: Keep track of multiple courses with automatic progress tracking
-- **Calendar Integration**: Export tasks to Google Calendar so everything's in one place
-- **Progress Tracking**: Check off tasks as you complete them and watch your progress grow
+- AI Task Generation: Drop in your syllabus (PDF, Word, or just paste the text) and get a structured study plan in seconds
+- Google Sign-In: Quick and secure login with your Google account
+- Live Sync: Your tasks update instantly across all your devices thanks to Firebase
+- Course Organization: Keep track of multiple courses with automatic progress tracking
+- Calendar Integration: Export tasks to Google Calendar so everything's in one place
+- Progress Tracking: Check off tasks as you complete them and watch your progress grow
 
 ## How It Works
 
@@ -46,7 +46,7 @@ users/
 
 ## Tech Stack
 
-**Mobile App (Flutter)**
+Mobile App (Flutter)
 - Flutter 3.38.1 (iOS, Android, Web)
 - Firebase (authentication, database)
 - Material Design 3
@@ -135,12 +135,12 @@ Backend won't start?
 - Make sure `firebase-service-account.json` is in the right place
 - Try a different port if 3000 is taken
 
-**Flutter errors?**
+Flutter errors?
 - Run `flutter clean && flutter pub get`
 - Make sure your Firebase files are in the right folders
 - Check `flutter doctor` for any setup issues
 
-**Tasks not generating?**
+Tasks not generating?
 - Is the backend server running?
 - Check if your OpenAI API key is valid and has credits
 - For Android emulator, use `10.0.2.2:3000` instead of `localhost:3000`
