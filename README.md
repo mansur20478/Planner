@@ -26,7 +26,7 @@ Your Phone/Tablet          Cloud Services
                         (Generates tasks)
 ```
 
-## What's Stored Where
+ What's Stored Where
 
 All your data lives in Firebase Firestore:
 
@@ -44,7 +44,7 @@ users/
             - estimated hours
 ```
 
-## Tech Stack
+ Tech Stack
 
 Mobile App (Flutter)
 - Flutter 3.38.1 (iOS, Android, Web)
@@ -56,16 +56,16 @@ Backend (Node.js)
 - OpenAI GPT-4o-mini (task generation)
 - Supports PDF, Word, and plain text
 
-## Getting Started
+ Getting Started
 
-### What You'll Need
+ What You'll Need
 - Flutter SDK (version 3.0+)
 - Node.js (version 14+)
 - A Firebase project (free tier works fine)
 - OpenAI API key
 - Android Studio or VS Code
 
-### Backend Setup
+ Backend Setup
 
 1. Go to the backend folder:
    ```bash
