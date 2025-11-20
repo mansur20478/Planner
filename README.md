@@ -100,9 +100,7 @@ Backend (Node.js)
 ### Flutter App Setup
 
 1. Go to the app folder:
-   ```bash
-   cd ai_study_planner
-   ```
+   
 
 2. Install dependencies:
    ```bash
