@@ -68,8 +68,8 @@ Backend (Node.js)
  Backend Setup
 
 1. Go to the backend folder:
-   ```bash
-   cd backend
+  ```bash
+   cd ai_study_planner
    ```
 
 2. Install packages:
